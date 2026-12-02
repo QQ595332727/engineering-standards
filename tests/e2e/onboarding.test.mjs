@@ -8,10 +8,15 @@ import { spawnSync } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const cli = join(root, "scripts/es.mjs");
+const onboardingSkillCli = join(root, ".agents/skills/project-onboarding/scripts/onboard.mjs");
 const fixedTime = "2026-12-02T08:00:00.000Z";
 
 function run(args, cwd, extraEnv = {}) {
   return spawnSync(process.execPath, [cli, ...args], {cwd, encoding: "utf8", env: {...process.env, ES_FIXED_TIME: fixedTime, ...extraEnv}});
+}
+
+function runOnboardingSkill(args, cwd) {
+  return spawnSync(process.execPath, [onboardingSkillCli, ...args], {cwd, encoding: "utf8", env: {...process.env, ES_FIXED_TIME: fixedTime}});
 }
 
 async function put(path, content) {
@@ -88,7 +93,7 @@ test("two existing projects onboard idempotently, enforce overrides, upgrade ind
   assert.equal(JSON.parse(result.stdout).changed, true);
   result = run(["upgrade", "--project", projectB], projectB);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(await readFile(lockPathB, "utf8")).standardsVersion, "0.1.0");
+  assert.equal(JSON.parse(await readFile(lockPathB, "utf8")).standardsVersion, "0.1.1");
   assert.equal(JSON.parse(await readFile(lockPathA, "utf8")).standardsVersion, "0.0.9", "unupgraded project must remain pinned");
 
   result = run(["rollback", "--project", projectB, "--latest"], projectB);
@@ -125,6 +130,27 @@ test("user installation is repeatable, refuses unmanaged global rules, and unins
   const uninstall = JSON.parse(result.stdout);
   assert.equal(uninstall.removed.length, 7);
   assert.equal(await readFile(join(fakeHome, ".codex/AGENTS.md"), "utf8"), "");
+});
+
+test("project-onboarding skill wrapper runs from an arbitrary existing project", async (context) => {
+  const sandbox = await mkdtemp(join(tmpdir(), "engineering-standards-skill-"));
+  context.after(() => rm(sandbox, {recursive: true, force: true}));
+  const project = join(sandbox, "existing-project");
+  await put(join(project, "package.json"), JSON.stringify({name: "existing-project"}));
+
+  let result = runOnboardingSkill(["--project", project, "--dry-run"], project);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).mode, "dry-run");
+  await assert.rejects(readFile(join(project, ".engineering-standards/standards-lock.yaml"), "utf8"), {code: "ENOENT"});
+
+  result = runOnboardingSkill(["--project", project], project);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).mode, "applied");
+  await readFile(join(project, ".engineering-standards/standards-lock.yaml"), "utf8");
+
+  result = runOnboardingSkill(["--project", project, "--audit-only"], project);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).standardsVersion, "0.1.1");
 });
 
 test("invalid paths and unknown commands fail without partial project mutation", async (context) => {
