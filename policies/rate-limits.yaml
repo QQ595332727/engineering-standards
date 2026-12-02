@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "rolling-window-with-atomic-reservation",
+  "otp": {
+    "targetCooldownSeconds": 60,
+    "targetPerHour": 5,
+    "targetPerDay": 10,
+    "ipPerMinute": 3,
+    "ipPerHour": 20,
+    "ipPerDay": 100,
+    "devicePerHour": 10,
+    "devicePerDay": 30
+  },
+  "registration": {
+    "ipSuccessPerHour": 5,
+    "ipSuccessPerDay": 10,
+    "deviceSuccessPerDay": 3
+  },
+  "login": {
+    "ipAttemptsPerMinute": 10,
+    "ipAttemptsPerHour": 60,
+    "accountPauseAfter5Seconds": 300,
+    "accountPauseAfter10Seconds": 1800
+  },
+  "failureMode": "deny-or-degrade-by-risk-with-alert",
+  "retryAfterRequired": true
+}

@@ -1,0 +1,19 @@
+# 规则索引
+
+机器可读主索引为 [`rules.json`](rules.json)。每个规则在主索引中包含稳定 ID、版本、状态、作用域、触发条件、等级、规范、理由、参数引用、例外、实现映射、验收标准、测试、来源、核实日期和变更记录；本页按领域导航，不复制默认参数。
+
+| 领域 | 规则 |
+|---|---|
+| 输入 | INPUT-EMAIL-001 |
+| 认证与验证码 | AUTH-PASSWORD-001、AUTH-SESSION-001、AUTH-OTP-001 |
+| 权限 | AUTHZ-SERVER-001 |
+| 限流 | RATE-LIMIT-001 |
+| 安全 | SEC-SECRET-001、SEC-UPLOAD-001 |
+| 数据库 | DB-MIGRATION-001、DB-RLS-001 |
+| API | API-IDEMPOTENCY-001、API-ASYNC-001 |
+| 异常 | ERR-PROBLEM-001 |
+| 日志 | LOG-REDACT-001 |
+| 测试 | TEST-BOUNDARY-001 |
+| 部署 | DEPLOY-EVIDENCE-001、CF-STATIC-001 |
+
+规则等级只有 MUST、DEFAULT、SHOULD；PROJECT 是作用域而非强度。项目可覆盖 DEFAULT，偏离 SHOULD 要记录理由，MUST 只能通过有期限、经批准并含补偿控制的例外流程处理。

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "email": {
+    "trim": true,
+    "domainCase": "lower",
+    "localPartCase": "lower-for-account-match",
+    "gmailAliases": {
+      "enabled": true,
+      "domains": ["gmail.com", "googlemail.com"],
+      "canonicalDomain": "gmail.com",
+      "removeDots": true,
+      "removePlusSuffix": true
+    },
+    "unicodePolicy": "project-review-required"
+  },
+  "password": {
+    "minimumLength": 12,
+    "maximumLengthAtLeast": 64,
+    "blockKnownCompromised": true,
+    "forcedCompositionRules": false
+  },
+  "session": {
+    "idleDays": 30,
+    "backgroundActivityExtendsIdle": false,
+    "revokeOnPasswordChange": true
+  },
+  "otp": {
+    "alphabet": "digits",
+    "length": 6,
+    "ttlSeconds": 300,
+    "maxVerificationFailures": 5,
+    "singleUse": true,
+    "purposeBound": true
+  }
+}

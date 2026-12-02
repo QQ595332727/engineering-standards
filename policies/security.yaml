@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "authorization": {"serverSide": true, "objectOwnershipRequired": true, "clientMetadataTrusted": false},
+  "secrets": {"sourceControlAllowed": false, "clientBundleAllowed": false, "rotationRequired": true},
+  "uploads": {"serverContentValidation": true, "unpredictableKeys": true, "privateByDefault": true},
+  "database": {"trackedMigrations": true, "rewriteAppliedMigration": false, "leastPrivilege": true},
+  "api": {"sideEffectsIdempotent": true, "clientPriceAuthoritative": false},
+  "asyncJobs": {"persistentBeforeAccept": true, "blindResubmitOnUnknown": false},
+  "errors": {"format": "rfc9457-or-compatible", "productionStackTrace": false},
+  "logging": {"secretRedaction": true, "retentionRequired": true, "requestIdRequired": true},
+  "testing": {"crossAccount": true, "concurrency": true, "failureRollback": true},
+  "deployment": {"evidenceLayers": ["local", "git", "database", "build", "deployment", "client"]},
+  "cloudflare": {"publicStaticOutsideBusinessWorker": true, "privateSharedCache": false}
+}

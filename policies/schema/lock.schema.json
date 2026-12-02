@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schemaVersion", "standardsVersion", "standardsCommit", "rulesDigest", "lockedAt"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "standardsVersion": {"type": "string"},
+    "standardsCommit": {"type": "string"},
+    "rulesDigest": {"type": "string"},
+    "lockedAt": {"type": "string"}
+  }
+}

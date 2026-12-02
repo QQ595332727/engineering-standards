@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schemaVersion", "project", "overrides", "exceptions"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "project": {"type": "object"},
+    "overrides": {"type": "object"},
+    "exceptions": {"type": "array"}
+  }
+}

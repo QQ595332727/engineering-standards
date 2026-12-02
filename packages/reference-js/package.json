@@ -1,0 +1,7 @@
+{
+  "name": "@engineering-standards/reference-js",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {"./email": "./src/email.mjs"}
+}

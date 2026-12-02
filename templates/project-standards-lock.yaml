@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "standardsVersion": "0.1.0",
+  "standardsCommit": "REQUIRED_COMMIT",
+  "source": { "kind": "installed-manifest", "repository": "engineering-standards" },
+  "rulesDigest": "REQUIRED_SHA256",
+  "lockedAt": "YYYY-MM-DDTHH:mm:ss.sssZ"
+}

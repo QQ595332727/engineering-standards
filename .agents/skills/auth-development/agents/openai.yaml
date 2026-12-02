@@ -1,0 +1,3 @@
+interface:
+  display_name: "认证开发"
+  short_description: "实现认证、验证码、会话与限流"

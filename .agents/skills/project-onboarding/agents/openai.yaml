@@ -1,0 +1,3 @@
+interface:
+  display_name: "存量项目接入"
+  short_description: "接入、审计、迁移、升级与回滚"

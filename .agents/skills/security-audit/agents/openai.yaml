@@ -1,0 +1,3 @@
+interface:
+  display_name: "安全审计"
+  short_description: "只读收集证据并按风险报告"
