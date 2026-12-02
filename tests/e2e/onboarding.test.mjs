@@ -113,10 +113,18 @@ test("user installation is repeatable, refuses unmanaged global rules, and unins
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /拒绝覆盖/u);
 
+  await writeFile(join(fakeHome, ".codex/AGENTS.md"), "", "utf8");
+  result = run(["install", "--user-home", fakeHome, "--global-agents"], root);
+  assert.equal(result.status, 0, result.stderr);
+  const globalManifest = JSON.parse(await readFile(join(fakeHome, ".engineering-standards/install-manifest.json"), "utf8"));
+  assert.match(await readFile(join(fakeHome, ".codex/AGENTS.md"), "utf8"), /engineering-standards:begin/u);
+  assert.equal(await readFile(globalManifest.globalAgents.backup, "utf8"), "");
+
   result = run(["uninstall", "--user-home", fakeHome], root);
   assert.equal(result.status, 0, result.stderr);
   const uninstall = JSON.parse(result.stdout);
   assert.equal(uninstall.removed.length, 7);
+  assert.equal(await readFile(join(fakeHome, ".codex/AGENTS.md"), "utf8"), "");
 });
 
 test("invalid paths and unknown commands fail without partial project mutation", async (context) => {

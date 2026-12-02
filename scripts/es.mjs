@@ -510,23 +510,34 @@ async function install(args, syncMode = false) {
   const dryRun = Boolean(args["dry-run"]);
   const existingManifest = (await exists(manifestPath)) ? await readJson(manifestPath) : null;
   if (syncMode && !existingManifest) throw new Error(`尚未安装：${manifestPath}`);
-  const sources = (await readdir(join(ROOT, ".agents/skills"), {withFileTypes: true})).filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
   const backupRoot = join(stateDir, "backups", now().replaceAll(":", "-").replaceAll(".", "-"));
+  let globalPlan = null;
+  if (args["global-agents"]) {
+    const target = resolve(String(args["global-agents-path"] || join(userHome, ".codex/AGENTS.md")));
+    const block = (await readFile(join(ROOT, "templates/global-AGENTS.md"), "utf8")).trim();
+    const targetExisted = await exists(target);
+    const current = targetExisted ? await readFile(target, "utf8") : "";
+    const start = current.indexOf(MANAGED_BEGIN);
+    const end = current.indexOf(MANAGED_END);
+    if (current && (start < 0 || end < start)) throw new Error(`全局 AGENTS 已存在且不受本体系管理，拒绝覆盖：${target}`);
+    const updated = start >= 0 ? `${current.slice(0, start)}${block}${current.slice(end + MANAGED_END.length)}` : `${block}\n`;
+    const originalBackup = existingManifest?.globalAgents?.backup || (targetExisted ? join(backupRoot, "global-AGENTS.md") : null);
+    globalPlan = {target, current, updated, targetExisted, originalBackup};
+  }
+
+  const sources = (await readdir(join(ROOT, ".agents/skills"), {withFileTypes: true})).filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
   const skills = [];
   if (!dryRun) await mkdir(skillsDir, {recursive: true});
   for (const entry of sources) skills.push(await copySkill(join(ROOT, ".agents/skills", entry.name), join(skillsDir, entry.name), existingManifest, dryRun, backupRoot));
 
   let globalAgents = existingManifest?.globalAgents || null;
-  if (args["global-agents"]) {
-    const target = resolve(String(args["global-agents-path"] || join(userHome, ".codex/AGENTS.md")));
-    const block = (await readFile(join(ROOT, "templates/global-AGENTS.md"), "utf8")).trim();
-    const current = (await exists(target)) ? await readFile(target, "utf8") : "";
-    const start = current.indexOf(MANAGED_BEGIN);
-    const end = current.indexOf(MANAGED_END);
-    if (current && (start < 0 || end < start)) throw new Error(`全局 AGENTS 已存在且不受本体系管理，拒绝覆盖：${target}`);
-    const updated = start >= 0 ? `${current.slice(0, start)}${block}${current.slice(end + MANAGED_END.length)}` : `${block}\n`;
-    await writeText(target, updated, dryRun);
-    globalAgents = {target, digest: sha256(updated)};
+  if (globalPlan) {
+    if (!dryRun && globalPlan.originalBackup && !(await exists(globalPlan.originalBackup))) {
+      await mkdir(dirname(globalPlan.originalBackup), {recursive: true});
+      await writeFile(globalPlan.originalBackup, globalPlan.current, "utf8");
+    }
+    await writeText(globalPlan.target, globalPlan.updated, dryRun);
+    globalAgents = {target: globalPlan.target, digest: sha256(globalPlan.updated), backup: globalPlan.originalBackup, targetExisted: globalPlan.targetExisted};
   }
 
   const state = await standardsState();
@@ -542,6 +553,7 @@ async function uninstall(args) {
   const manifest = await readJson(manifestPath);
   const dryRun = Boolean(args["dry-run"]);
   const removed = [];
+  const restored = [];
   const preserved = [];
   for (const skill of manifest.skills || []) {
     if (!(await exists(skill.target))) continue;
@@ -552,8 +564,19 @@ async function uninstall(args) {
       removed.push(skill.target);
     }
   }
+  if (manifest.globalAgents?.target && await exists(manifest.globalAgents.target)) {
+    const current = await readFile(manifest.globalAgents.target, "utf8");
+    if (sha256(current) !== manifest.globalAgents.digest) preserved.push({path: manifest.globalAgents.target, reason: "全局 AGENTS 已被用户修改，未恢复"});
+    else if (manifest.globalAgents.backup && await exists(manifest.globalAgents.backup)) {
+      if (!dryRun) await cp(manifest.globalAgents.backup, manifest.globalAgents.target, {force: true});
+      restored.push(manifest.globalAgents.target);
+    } else {
+      if (!dryRun) await rm(manifest.globalAgents.target, {force: true});
+      removed.push(manifest.globalAgents.target);
+    }
+  }
   if (!dryRun && preserved.length === 0) await rm(manifestPath, {force: true});
-  process.stdout.write(json({mode: dryRun ? "dry-run" : "uninstalled", removed, preserved, manifestRetained: preserved.length > 0}));
+  process.stdout.write(json({mode: dryRun ? "dry-run" : "uninstalled", removed, restored, preserved, manifestRetained: preserved.length > 0}));
 }
 
 async function backupProject(projectRoot) {
