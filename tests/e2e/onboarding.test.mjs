@@ -10,6 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const cli = join(root, "scripts/es.mjs");
 const onboardingSkillCli = join(root, ".agents/skills/project-onboarding/scripts/onboard.mjs");
 const fixedTime = "2026-12-02T08:00:00.000Z";
+const standardsVersion = (await readFile(join(root, "VERSION"), "utf8")).trim();
 
 function run(args, cwd, extraEnv = {}) {
   return spawnSync(process.execPath, [cli, ...args], {cwd, encoding: "utf8", env: {...process.env, ES_FIXED_TIME: fixedTime, ...extraEnv}});
@@ -93,7 +94,7 @@ test("two existing projects onboard idempotently, enforce overrides, upgrade ind
   assert.equal(JSON.parse(result.stdout).changed, true);
   result = run(["upgrade", "--project", projectB], projectB);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(await readFile(lockPathB, "utf8")).standardsVersion, "0.1.1");
+  assert.equal(JSON.parse(await readFile(lockPathB, "utf8")).standardsVersion, standardsVersion);
   assert.equal(JSON.parse(await readFile(lockPathA, "utf8")).standardsVersion, "0.0.9", "unupgraded project must remain pinned");
 
   result = run(["rollback", "--project", projectB, "--latest"], projectB);
@@ -150,7 +151,7 @@ test("project-onboarding skill wrapper runs from an arbitrary existing project",
 
   result = runOnboardingSkill(["--project", project, "--audit-only"], project);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).standardsVersion, "0.1.1");
+  assert.equal(JSON.parse(result.stdout).standardsVersion, standardsVersion);
 });
 
 test("invalid paths and unknown commands fail without partial project mutation", async (context) => {

@@ -9,7 +9,7 @@
 | `package.json` + React/Vue/Svelte/Next 等依赖 | frontend、web | TEST-BOUNDARY-001、DEPLOY-EVIDENCE-001 |
 | API 路由、OpenAPI、Worker fetch handler | api、public-endpoint | AUTHZ-SERVER-001、RATE-LIMIT-001、ERR-PROBLEM-001 |
 | Supabase 配置或 migrations | database、supabase | DB-MIGRATION-001、DB-RLS-001 |
-| 登录/OTP/会话代码 | authentication、otp、session | INPUT-EMAIL-001、AUTH-*、RATE-LIMIT-001 |
+| 登录/OTP/会话代码 | authentication、otp、session | INPUT-EMAIL-001、INPUT-EMAIL-GMAIL-001、AUTH-*、RATE-LIMIT-001 |
 | 上传路由、R2/Storage SDK | file-upload | SEC-UPLOAD-001 |
 | wrangler 配置 | cloudflare-workers、deployment | CF-STATIC-001、DEPLOY-EVIDENCE-001 |
 

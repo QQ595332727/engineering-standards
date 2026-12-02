@@ -36,6 +36,30 @@ test("policy defaults keep documented OTP boundaries", async () => {
   assert.equal(limits.otp.ipPerDay, 100);
 });
 
+test("Gmail formatting has its own DEFAULT rule without weakening account matching consistency", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const gmail = data.rules.find((rule) => rule.id === "INPUT-EMAIL-GMAIL-001");
+  assert.equal(gmail.level, "DEFAULT");
+  assert.equal(gmail.scope, "universal");
+  assert.equal(gmail.status, "active");
+  assert.ok(gmail.policyRefs.includes("policies/authentication.yaml#/email/gmailAliases"));
+  assert.equal(data.rules.find((rule) => rule.id === "INPUT-EMAIL-001").level, "MUST");
+});
+
+test("extracting Gmail formatting keeps the existing policy unchanged", async () => {
+  const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
+  assert.equal(auth.email.trim, true);
+  assert.equal(auth.email.domainCase, "lower");
+  assert.equal(auth.email.localPartCase, "lower-for-account-match");
+  assert.deepEqual(auth.email.gmailAliases, {
+    enabled: true,
+    domains: ["gmail.com", "googlemail.com"],
+    canonicalDomain: "gmail.com",
+    removeDots: true,
+    removePlusSuffix: true,
+  });
+});
+
 test("all skill folders have one entrypoint and no scaffold placeholders", async () => {
   const skillsRoot = join(root, ".agents/skills");
   const folders = (await readdir(skillsRoot, {withFileTypes: true})).filter((entry) => entry.isDirectory());

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "0.1.0",
+  "rulesVersion": "0.2.0",
   "rules": [
     {
       "id": "INPUT-EMAIL-001",
@@ -23,6 +23,28 @@
       "applicability": {"anyCapabilities": ["email", "authentication"], "absenceMeansNotApplicable": true},
       "severity": "high",
       "evidenceChecks": [{"kind": "content", "pattern": "canonical|normalize.*email|email.*unique", "globs": ["**/*.ts", "**/*.js", "**/*.py", "**/*.sql", "**/*.dart"]}]
+    },
+    {
+      "id": "INPUT-EMAIL-GMAIL-001",
+      "name": "Gmail 别名规范化",
+      "version": "0.1.0",
+      "status": "active",
+      "scope": "universal",
+      "triggers": ["email", "authentication"],
+      "level": "DEFAULT",
+      "text": "保持既有 Gmail 别名格式化：先按邮箱 policy 去首尾空白并统一账号匹配大小写；仅对精确域名 gmail.com、googlemail.com 将域名归一为 gmail.com，删除本地部分首个加号及其后缀，再删除本地部分英文句点。其他域名保留加号与句点，包括使用 Google Workspace 的自定义域名。规范匹配值与实际投递地址分开，不据此自动合并历史账号或视为已验证所有权。",
+      "rationale": "将供应商特定的别名格式化独立于通用邮箱一致性规则，既防止利用等价 Gmail 地址重复占用账号或配额，也避免把同一处理错误应用到其他邮箱。此次提取不改变现有算法或默认参数。",
+      "policyRefs": ["policies/authentication.yaml#/email/gmailAliases", "policies/authentication.yaml#/email/trim", "policies/authentication.yaml#/email/domainCase", "policies/authentication.yaml#/email/localPartCase"],
+      "exceptions": "这是用户批准的跨项目 DEFAULT，不是所有邮件供应商的统一规则。项目偏离须记录理由；历史冲突先人工审核，不静默合并或改写投递地址。账号入口及数据库唯一性一致性仍受 INPUT-EMAIL-001 的 MUST 约束。",
+      "implementationMappings": ["packages/reference-js/src/email.mjs", "policies/authentication.yaml#/email/gmailAliases"],
+      "acceptance": ["gmail.com 与 googlemail.com 的大小写、点及首个加号后缀组合得到同一规范值", "其他域名、Gmail 子域名及 Workspace 自定义域名保留点和加号", "规范化幂等，既有 policy 与参考实现不改变", "禁用别名折叠时按基础邮箱 policy 处理；历史地址与账号所有权不因规则提取改变"],
+      "tests": ["packages/reference-js/test/email.test.mjs", "tests/standards.test.mjs"],
+      "sources": ["https://support.google.com/mail/answer/7436150", "https://support.google.com/mail/answer/10313", "https://gmail.googleblog.com/2008/03/2-hidden-ways-to-get-more-from-your.html"],
+      "verifiedAt": "2026-12-02",
+      "changes": [{"version": "0.1.0", "date": "2026-12-02", "summary": "按用户明确要求独立既有 Gmail 格式化，保持 policy 与实现不变"}],
+      "applicability": {"anyCapabilities": ["email", "authentication"], "absenceMeansNotApplicable": true},
+      "severity": "normal",
+      "evidenceChecks": [{"kind": "content", "pattern": "gmailAliases|googlemail\\.com|canonicalMail|canonicalizeEmail", "globs": ["**/*.js", "**/*.mjs", "**/*.ts", "**/*.sql", "**/*.dart"]}]
     },
     {
       "id": "AUTH-PASSWORD-001",
