@@ -30,6 +30,7 @@ test("two existing projects onboard idempotently, enforce overrides, upgrade ind
   context.after(() => rm(sandbox, {recursive: true, force: true}));
   const projectA = join(sandbox, "project-a");
   const projectB = join(sandbox, "project-b");
+  const projectC = join(sandbox, "project-c");
 
   await put(join(projectA, "AGENTS.md"), "# Existing project rules\n\nKeep the legacy API compatible.\n");
   await put(join(projectA, "package.json"), JSON.stringify({name: "project-a", dependencies: {"@supabase/supabase-js": "2.0.0"}}));
@@ -45,6 +46,7 @@ test("two existing projects onboard idempotently, enforce overrides, upgrade ind
   assert.equal((firstAgents.match(/engineering-standards:begin/gu) || []).length, 1);
   const firstBaseline = JSON.parse(await readFile(join(projectA, ".engineering-standards/compliance-baseline.json"), "utf8"));
   assert.equal(firstBaseline.rules.find((rule) => rule.id === "AUTH-OTP-001").applicability, "applicable");
+  assert.equal(firstBaseline.rules.find((rule) => rule.id === "AUTH-VERIFY-001").applicability, "applicable");
   assert.equal(firstBaseline.rules.find((rule) => rule.id === "CF-STATIC-001").applicability, "applicable");
 
   result = run(["onboard", "--project", projectA], projectA);
@@ -75,6 +77,19 @@ test("two existing projects onboard idempotently, enforce overrides, upgrade ind
   assert.equal(result.status, 0, result.stderr);
   const baselineB = JSON.parse(await readFile(join(projectB, ".engineering-standards/compliance-baseline.json"), "utf8"));
   assert.equal(baselineB.rules.find((rule) => rule.id === "AUTH-OTP-001").applicability, "not_applicable");
+  assert.equal(baselineB.rules.find((rule) => rule.id === "AUTH-VERIFY-001").applicability, "not_applicable");
+
+  await put(join(projectC, "package.json"), JSON.stringify({name: "project-c"}));
+  await put(join(projectC, "src/two-factor.ts"), "export const imageCaptcha = 'captcha';\nexport const mobileAuthenticator = 'totp';\n");
+  result = run(["onboard", "--project", projectC], projectC);
+  assert.equal(result.status, 0, result.stderr);
+  const profileC = JSON.parse(await readFile(join(projectC, ".engineering-standards/project-profile.json"), "utf8"));
+  assert.ok(profileC.capabilities.includes("captcha"));
+  assert.ok(profileC.capabilities.includes("totp"));
+  const baselineC = JSON.parse(await readFile(join(projectC, ".engineering-standards/compliance-baseline.json"), "utf8"));
+  const verificationRuleC = baselineC.rules.find((rule) => rule.id === "AUTH-VERIFY-001");
+  assert.equal(verificationRuleC.applicability, "applicable");
+  assert.ok(verificationRuleC.evidence.some((item) => item.file === "src/two-factor.ts"));
 
   const lockPathA = join(projectA, ".engineering-standards/standards-lock.yaml");
   const lockA = JSON.parse(await readFile(lockPathA, "utf8"));

@@ -5,8 +5,8 @@ description: 设计、实现或审查注册、登录、密码、邮箱验证码�
 
 # Auth Development
 
-1. 读取项目锁定版本中的 INPUT-EMAIL-001、AUTH-*、AUTHZ-SERVER-001、RATE-LIMIT-001、LOG-REDACT-001 和 TEST-BOUNDARY-001。
+1. 读取项目锁定版本中的 INPUT-EMAIL-001、AUTH-*、AUTHZ-SERVER-001、RATE-LIMIT-001、LOG-REDACT-001 和 TEST-BOUNDARY-001；低位数图片验证码、邮箱/短信 OTP 与 TOTP 必须应用 AUTH-VERIFY-001。
 2. 查清真实 Auth 供应商、公开入口、邮件/短信 Hook、可信代理、会话撤销和数据库唯一约束；前端流程不是安全证据。
-3. 参数只从项目锁定 policies/override 读取。任一发送/验证/登录路径都执行服务端多维限流、用途绑定、原子状态和防枚举。
+3. 参数只从项目锁定 policies/override 读取。任一发送/验证/登录路径都执行服务端多维限流、用途绑定、原子状态和防枚举；刷新、重发、新挑战或 TOTP 时间步滚动不得重置可绕过的主体级失败计数。
 4. 验证直连绕过、伪造头、并发、重复核销、过期、供应商失败、封禁/撤权和日志脱敏；避免向真实用户发送测试邮件。
 5. 需要改变生产 Auth 全局配置、密钥、历史账号或认证体系时停下并取得明确批准。

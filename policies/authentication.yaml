@@ -31,5 +31,16 @@
     "maxVerificationFailures": 5,
     "singleUse": true,
     "purposeBound": true
+  },
+  "verificationAttempts": {
+    "serverEnforced": true,
+    "atomic": true,
+    "defaultMaxConsecutiveFailures": 5,
+    "subjectBound": true,
+    "newChallengeDoesNotReset": true,
+    "resendDoesNotReset": true,
+    "captchaRefreshDoesNotReset": true,
+    "totpTimeStepDoesNotReset": true,
+    "safeRecoveryRequired": true
   }
 }

@@ -34,6 +34,25 @@ test("policy defaults keep documented OTP boundaries", async () => {
   assert.equal(limits.otp.targetPerDay, 10);
   assert.equal(limits.otp.ipPerHour, 20);
   assert.equal(limits.otp.ipPerDay, 100);
+  assert.equal(auth.verificationAttempts.serverEnforced, true);
+  assert.equal(auth.verificationAttempts.atomic, true);
+  assert.equal(auth.verificationAttempts.defaultMaxConsecutiveFailures, 5);
+  assert.equal(auth.verificationAttempts.captchaRefreshDoesNotReset, true);
+  assert.equal(auth.verificationAttempts.totpTimeStepDoesNotReset, true);
+  assert.equal(limits.verification.maxConsecutiveFailures, 5);
+  assert.equal(limits.verification.progressiveBackoff, true);
+});
+
+test("low-entropy verification rule covers CAPTCHA, email codes and TOTP on the server", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const rule = data.rules.find((item) => item.id === "AUTH-VERIFY-001");
+  assert.equal(rule.level, "MUST");
+  assert.equal(rule.severity, "critical");
+  assert.deepEqual(rule.applicability.anyCapabilities, ["captcha", "otp", "totp"]);
+  assert.match(rule.text, /服务端/u);
+  assert.match(rule.text, /换图/u);
+  assert.match(rule.text, /TOTP 时间步/u);
+  assert.ok(rule.acceptance.some((item) => item.includes("并发错误")));
 });
 
 test("Gmail formatting has its own DEFAULT rule without weakening account matching consistency", async () => {

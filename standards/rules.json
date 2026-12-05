@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "0.2.0",
+  "rulesVersion": "0.3.0",
   "rules": [
     {
       "id": "INPUT-EMAIL-001",
@@ -111,6 +111,28 @@
       "applicability": {"anyCapabilities": ["otp"], "absenceMeansNotApplicable": true},
       "severity": "critical",
       "evidenceChecks": [{"kind": "content", "pattern": "otp|one.?time|verification.?code", "globs": ["**/*.ts", "**/*.js", "**/*.py", "**/*.sql", "**/*.dart"]}]
+    },
+    {
+      "id": "AUTH-VERIFY-001",
+      "name": "低熵验证挑战服务端失败次数限制",
+      "version": "0.3.0",
+      "status": "active",
+      "scope": "universal",
+      "triggers": ["captcha", "otp", "totp", "mfa", "authentication"],
+      "level": "MUST",
+      "text": "图片或字符验证码、邮箱或短信验证码、TOTP/手机验证器及其他低位数低熵验证值，必须由受信服务端实施原子、不可由客户端绕过的失败次数限制和验证速率限制。失败计数至少绑定挑战及其安全主体（账号、认证器、目标或会话）；换图、重发、重新创建挑战或进入新的 TOTP 时间步不得清零可被攻击者绕过的累计计数。达到上限后必须拒绝、退避或要求安全恢复，并避免通过响应差异泄露凭据或账号状态。",
+      "rationale": "低位数验证值可被在线枚举；只在客户端计数、只限制单个短命挑战或随刷新和时间步重置，都会使攻击者获得近乎无限次猜测。",
+      "policyRefs": ["policies/authentication.yaml#/verificationAttempts", "policies/rate-limits.yaml#/verification"],
+      "exceptions": "具体阈值可按熵、用途、风险和拒绝服务影响设得更严格；任何偏离都必须证明总体在线猜测预算仍受服务端有效约束，并提供安全恢复路径。",
+      "implementationMappings": ["服务端原子失败计数器与挑战状态机", "按账号/认证器/目标和来源维度的验证限流", "成功后按保证级别安全重置或衰减计数"],
+      "acceptance": ["连续错误达到上限后服务端拒绝后续验证", "并发错误请求不能丢失计数或超过预算", "换图、重发、新挑战和 TOTP 跨时间步不能绕过累计限制", "伪造客户端计数、清理本地状态或更换 IP 不能解除主体级限制", "合法用户可通过明确且安全的退避或恢复流程重新验证"],
+      "tests": ["tests/standards.test.mjs", "tests/e2e/onboarding.test.mjs"],
+      "sources": ["https://pages.nist.gov/800-63-4/sp800-63b.html#rate-limiting-throttling", "https://www.rfc-editor.org/rfc/rfc6238", "https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html"],
+      "verifiedAt": "2026-12-05",
+      "changes": [{"version": "0.3.0", "date": "2026-12-05", "summary": "明确图片验证码、邮箱/短信 OTP 与 TOTP 等低熵挑战的服务端失败次数限制和不可重置绕过要求"}],
+      "applicability": {"anyCapabilities": ["captcha", "otp", "totp"], "absenceMeansNotApplicable": true},
+      "severity": "critical",
+      "evidenceChecks": [{"kind": "content", "pattern": "captcha|verification.?code|email.?code|sms.?code|otp|totp|authenticator|two.?factor|2fa|mfa", "globs": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.py", "**/*.sql", "**/*.dart", "**/*.java", "**/*.kt"]}]
     },
     {
       "id": "AUTHZ-SERVER-001",

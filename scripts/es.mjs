@@ -189,6 +189,8 @@ function detectCapabilities(files) {
   add("session", /session|refresh.?token|jwt/u.test(corpus));
   add("email", /email/u.test(corpus) && capabilities.has("authentication"));
   add("otp", /otp|verification.?code|one.?time/u.test(corpus));
+  add("captcha", /captcha|图形验证码|图片验证码|字符验证码/u.test(corpus));
+  add("totp", /totp|authenticator|two.?factor|2fa|mfa|手机验证器/u.test(corpus));
   add("authorization", /permission|authorize|role|owner_id|user_id|row level security/u.test(corpus) || capabilities.has("api"));
   add("file-upload", /upload|multipart|formdata|r2bucket|storage\.from/u.test(corpus));
   add("billing", /payment|billing|invoice|ledger|balance|recharge/u.test(corpus));

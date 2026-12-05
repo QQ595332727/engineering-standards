@@ -11,6 +11,14 @@
     "devicePerHour": 10,
     "devicePerDay": 30
   },
+  "verification": {
+    "maxConsecutiveFailures": 5,
+    "accountOrAuthenticatorPerMinute": 5,
+    "accountOrAuthenticatorPerHour": 20,
+    "ipPerMinute": 10,
+    "progressiveBackoff": true,
+    "newChallengeDoesNotReset": true
+  },
   "registration": {
     "ipSuccessPerHour": 5,
     "ipSuccessPerDay": 10,
