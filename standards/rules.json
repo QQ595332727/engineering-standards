@@ -419,6 +419,28 @@
       "applicability": {"anyCapabilities": ["cloudflare-workers"], "absenceMeansNotApplicable": true},
       "severity": "optimization",
       "evidenceChecks": [{"kind": "content", "pattern": "assets|run_worker_first|html_handling|cache-control", "globs": ["wrangler.toml", "wrangler.json", "wrangler.jsonc", "**/*.ts", "**/*.js"]}]
+    },
+    {
+      "id": "PERF-BUDGET-001",
+      "name": "高性能默认架构与开发前资源预算门禁",
+      "version": "0.1.0",
+      "status": "active",
+      "scope": "universal",
+      "triggers": ["always"],
+      "level": "MUST",
+      "text": "无论云服务免费版还是付费版，高性能与最小资源开销均为默认首要目标，且绝不以牺牲正常用户体验（防闪屏、即时状态反馈、断线恢复、旧版兼容）和安全边界（服务端鉴权、租户隔离、限流、最小权限、隐私保护）为代价。开发任意页面、接口、表查询、定时任务、静态资源或长连接前，必须先完成5项资源预算核对（匿名/首屏/切回/空闲请求数、热路径跨系统调用数、写盘与日志放大控制、索引/包体/最小权限清理闭环、体验与安全底线），并通过自动化性能预算测试防止退化。",
+      "rationale": "只验证功能正确而不约束资源预算会导致匿名请求风暴、热路径跨DO/R2扇出、高频写盘日志膨胀、Worker大包和最小权限Cron静默回滚，事后补救成本远高于开发前默认最优设计。",
+      "policyRefs": ["policies/security.yaml#/performance"],
+      "exceptions": "因合规或业务强一致确需突破单次调用预算时，须登记有期限例外并写明成本与补偿方案。",
+      "implementationMappings": ["开发前5项资源预算核对", "静态与动态分离", "惰性建连与单连接共享总线", "性能预算自动化测试"],
+      "acceptance": ["公开页匿名访问零业务API探测且防闪屏", "热路径无循环外部I/O或无意义缓存绕过", "滚动续期与审计写入具备节流边界", "定时清理在最小权限角色下实测通过", "自动化测试锁定包体/请求数/查询数红线"],
+      "tests": ["tests/standards.test.mjs"],
+      "sources": ["https://developers.cloudflare.com/workers/platform/limits/", "https://supabase.com/docs/guides/database/postgres/indexes"],
+      "verifiedAt": "2026-12-17",
+      "changes": [{"version": "0.1.0", "date": "2026-12-17", "summary": "新增全栈高性能默认架构与开发前资源预算 MUST 规则"}],
+      "applicability": {"anyCapabilities": ["always"], "absenceMeansNotApplicable": false},
+      "severity": "high",
+      "evidenceChecks": [{"kind": "path-any", "paths": ["tests", "test", "spec", "__tests__"]}]
     }
   ]
 }

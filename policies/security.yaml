@@ -10,5 +10,6 @@
   "logging": {"secretRedaction": true, "retentionRequired": true, "requestIdRequired": true},
   "testing": {"crossAccount": true, "concurrency": true, "failureRollback": true},
   "deployment": {"evidenceLayers": ["local", "git", "database", "build", "deployment", "client"]},
-  "cloudflare": {"publicStaticOutsideBusinessWorker": true, "privateSharedCache": false}
+  "cloudflare": {"publicStaticOutsideBusinessWorker": true, "privateSharedCache": false},
+  "performance": {"preCodeBudgetGateRequired": true, "anonymousZeroApiOnPublicPages": true, "preserveUxAndSecurity": true, "leastPrivilegeCronTested": true}
 }

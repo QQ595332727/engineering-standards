@@ -56,7 +56,7 @@ async function exists(path) {
 
 async function readJson(path) {
   try {
-    return JSON.parse(await readFile(path, "utf8"));
+    return JSON.parse((await readFile(path, "utf8")).replace(/^\uFEFF/u, ""));
   } catch (error) {
     throw new Error(`${path} 不是本体系要求的严格 JSON/YAML 子集：${error.message}`);
   }
@@ -68,13 +68,43 @@ async function writeText(path, content, dryRun = false) {
   await writeFile(path, content, "utf8");
 }
 
-function run(command, args, cwd = ROOT) {
-  const result = spawnSync(command, args, {cwd, encoding: "utf8", windowsHide: true});
+function run(command, args, cwd = ROOT, extraEnv = null) {
+  const env = extraEnv ? {...process.env, ...extraEnv} : process.env;
+  const result = spawnSync(command, args, {cwd, encoding: "utf8", windowsHide: true, env});
   return {status: result.status, stdout: result.stdout?.trim() || "", stderr: result.stderr?.trim() || ""};
 }
 
-function git(cwd, args) {
-  return run("git", ["-C", cwd, ...args], cwd);
+function git(cwd, args, extraEnv = null) {
+  return run("git", ["-C", cwd, ...args], cwd, extraEnv);
+}
+
+function expandHome(targetPath, userHome = homedir()) {
+  const raw = String(targetPath || "").trim();
+  if (!raw) return "";
+  if (raw === "~") return resolve(userHome);
+  if (raw.startsWith("~/") || raw.startsWith("~\\")) return resolve(userHome, raw.slice(2));
+  return resolve(raw);
+}
+
+function detectProxyEnv() {
+  if (process.env.HTTP_PROXY || process.env.HTTPS_PROXY || process.env.http_proxy || process.env.https_proxy) return null;
+  if (process.platform !== "win32") return null;
+  const key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings";
+  const enabled = run("reg", ["query", key, "/v", "ProxyEnable"]);
+  if (enabled.status !== 0 || !/ProxyEnable\s+REG_DWORD\s+0x1\b/iu.test(enabled.stdout)) return null;
+  const server = run("reg", ["query", key, "/v", "ProxyServer"]);
+  if (server.status !== 0) return null;
+  const match = server.stdout.match(/ProxyServer\s+REG_SZ\s+(.+)$/mu);
+  const raw = match?.[1]?.trim();
+  if (!raw) return null;
+  let endpoint = raw;
+  if (raw.includes("=")) {
+    const pairs = Object.fromEntries(raw.split(";").map((part) => part.split("=", 2).map((item) => item.trim())).filter(([k, v]) => k && v));
+    endpoint = pairs.https || pairs.http || "";
+  }
+  if (!endpoint) return null;
+  const normalized = /^https?:\/\//iu.test(endpoint) ? endpoint : `http://${endpoint}`;
+  return {HTTP_PROXY: normalized, HTTPS_PROXY: normalized};
 }
 
 function sha256(value) {
@@ -491,8 +521,9 @@ async function copySkill(source, target, existingManifest, dryRun, backupRoot) {
   const sourceDigest = await directoryDigest(source);
   const prior = existingManifest?.skills?.find((item) => resolve(item.target) === resolve(target));
   if (await exists(target)) {
-    if (!prior) throw new Error(`拒绝覆盖非本体系管理的 Skill：${target}`);
     const currentDigest = await directoryDigest(target);
+    if (currentDigest === sourceDigest) return {name: basename(source), target, digest: sourceDigest, unchanged: true};
+    if (!prior) throw new Error(`拒绝覆盖非本体系管理的 Skill：${target}`);
     if (currentDigest !== prior.digest) throw new Error(`Skill 已被用户修改，拒绝覆盖：${target}`);
     if (!dryRun) {
       await mkdir(backupRoot, {recursive: true});
@@ -501,7 +532,244 @@ async function copySkill(source, target, existingManifest, dryRun, backupRoot) {
     }
   }
   if (!dryRun) await cp(source, target, {recursive: true, force: false});
-  return {name: basename(source), target, digest: sourceDigest};
+  return {name: basename(source), target, digest: sourceDigest, unchanged: false};
+}
+
+async function copySharedRules(userHome, existingManifest, dryRun, backupRoot) {
+  const sourceRoot = join(ROOT, "rules");
+  if (!(await exists(sourceRoot))) return {rulesDir: join(userHome, ".agents/rules"), rules: []};
+  const rulesDir = join(userHome, ".agents/rules");
+  const entries = (await readdir(sourceRoot, {withFileTypes: true})).filter((entry) => entry.isFile() && entry.name.endsWith(".md")).sort((a, b) => a.name.localeCompare(b.name));
+  const synced = [];
+  if (!dryRun && entries.length > 0) await mkdir(rulesDir, {recursive: true});
+  for (const entry of entries) {
+    const source = join(sourceRoot, entry.name);
+    const target = join(rulesDir, entry.name);
+    const sourceDigest = await fileDigest(source);
+    const prior = existingManifest?.rules?.find((item) => resolve(item.target) === resolve(target));
+    if (await exists(target)) {
+      const currentDigest = await fileDigest(target);
+      if (currentDigest === sourceDigest) {
+        synced.push({name: entry.name, target, digest: sourceDigest, unchanged: true});
+        continue;
+      }
+      if (!prior) throw new Error(`拒绝覆盖非本体系管理的规则文件：${target}`);
+      if (currentDigest !== prior.digest) throw new Error(`规则文件已被用户修改，拒绝覆盖：${target}`);
+      if (!dryRun) {
+        await mkdir(join(backupRoot, "rules"), {recursive: true});
+        await cp(target, join(backupRoot, "rules", entry.name), {force: true});
+      }
+    }
+    if (!dryRun) await cp(source, target, {force: true});
+    synced.push({name: entry.name, target, digest: sourceDigest, unchanged: false});
+  }
+  return {rulesDir, rules: synced};
+}
+
+async function syncManagedFile(targetPath, blockContent, options = {}) {
+  const {dryRun = false, appendIfUnmanaged = false, createIfMissing = false, backupRoot = null} = options;
+  const targetExists = await exists(targetPath);
+  if (!targetExists) {
+    if (!createIfMissing) return {target: targetPath, status: "skipped-missing", changed: false};
+    const updated = `${blockContent}\n`;
+    await writeText(targetPath, updated, dryRun);
+    return {target: targetPath, status: "created", changed: true, digest: sha256(updated)};
+  }
+  const original = await readFile(targetPath, "utf8");
+  const start = original.indexOf(MANAGED_BEGIN);
+  const end = original.indexOf(MANAGED_END);
+  let updated;
+  if (start >= 0 && end > start) {
+    updated = `${original.slice(0, start)}${blockContent}${original.slice(end + MANAGED_END.length)}`;
+  } else if (original.trim() === "") {
+    updated = `${blockContent}\n`;
+  } else if (appendIfUnmanaged) {
+    updated = `${original}${original.endsWith("\n") ? "" : "\n"}\n${blockContent}\n`;
+  } else {
+    return {target: targetPath, status: "skipped-unmanaged", changed: false, reason: "文件不含受管理标记，已保留原文"};
+  }
+  if (updated === original) return {target: targetPath, status: "unchanged", changed: false, digest: sha256(original)};
+  if (!dryRun && backupRoot) {
+    const safeName = `${basename(dirname(targetPath))}-${basename(targetPath)}`.replace(/[^a-zA-Z0-9._-]/gu, "_");
+    await writeText(join(backupRoot, "managed-files", safeName), original, false);
+  }
+  await writeText(targetPath, updated, dryRun);
+  return {target: targetPath, status: "updated", changed: true, digest: sha256(updated)};
+}
+
+async function appendSyncLog(logPath, entry, dryRun = false) {
+  if (dryRun) return;
+  const maxLines = 200;
+  let lines = [];
+  if (await exists(logPath)) {
+    lines = (await readFile(logPath, "utf8")).split(/\r?\n/u).filter(Boolean);
+  }
+  lines.push(JSON.stringify(entry));
+  if (lines.length > maxLines) lines = lines.slice(lines.length - maxLines);
+  await writeText(logPath, `${lines.join("\n")}\n`, false);
+}
+
+async function pullRepository(branch) {
+  const inside = git(ROOT, ["rev-parse", "--is-inside-work-tree"]);
+  if (inside.status !== 0) return {status: "skipped-not-git"};
+  const currentBranch = git(ROOT, ["branch", "--show-current"]).stdout;
+  const targetBranch = branch || currentBranch || "main";
+  const dirty = git(ROOT, ["status", "--porcelain"]).stdout.split(/\r?\n/u).filter(Boolean);
+  if (dirty.length > 0) return {status: "skipped-dirty", branch: currentBranch, dirtyCount: dirty.length};
+  const beforeCommit = git(ROOT, ["rev-parse", "HEAD"]).stdout;
+  const proxyEnv = detectProxyEnv();
+  const fetched = git(ROOT, ["fetch", "origin", targetBranch], proxyEnv);
+  if (fetched.status !== 0) return {status: "failed", stage: "fetch", branch: targetBranch, error: fetched.stderr || fetched.stdout};
+  if (currentBranch && currentBranch !== targetBranch) {
+    return {status: "skipped-branch-mismatch", currentBranch, targetBranch, beforeCommit};
+  }
+  const pulled = git(ROOT, ["pull", "--ff-only", "origin", targetBranch], proxyEnv);
+  if (pulled.status !== 0) return {status: "failed", stage: "pull", branch: targetBranch, beforeCommit, error: pulled.stderr || pulled.stdout};
+  const afterCommit = git(ROOT, ["rev-parse", "HEAD"]).stdout;
+  return {status: beforeCommit === afterCommit ? "up-to-date" : "updated", branch: targetBranch, beforeCommit, afterCommit, proxyUsed: Boolean(proxyEnv)};
+}
+
+async function discoverManagedProjects(workspaceRoots) {
+  const discovered = [];
+  const seen = new Set();
+  for (const rootDir of workspaceRoots) {
+    if (!(await exists(rootDir))) continue;
+    const entries = (await readdir(rootDir, {withFileTypes: true})).filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const full = resolve(rootDir, entry.name);
+      if (full === resolve(ROOT) || seen.has(full)) continue;
+      if (await exists(join(full, ".engineering-standards/standards-lock.yaml"))) {
+        seen.add(full);
+        discovered.push(full);
+      }
+    }
+  }
+  return discovered;
+}
+
+async function autoSync(args) {
+  const userHome = resolve(String(args["user-home"] || homedir()));
+  const stateDir = join(userHome, ".engineering-standards");
+  const manifestPath = join(stateDir, "install-manifest.json");
+  const configPath = resolve(String(args.config || join(stateDir, "sync-config.json")));
+  const logPath = join(stateDir, "sync.log");
+  const dryRun = Boolean(args["dry-run"]);
+  const appendIfUnmanaged = Boolean(args["append-managed"]);
+  const allowOffline = Boolean(args["allow-offline"]);
+  const config = (await exists(configPath)) ? await readJson(configPath) : {
+    schemaVersion: 1,
+    branch: "main",
+    toolFiles: ["~/.codex/AGENTS.md", "~/.gemini/config/GEMINI.md", "~/.claude/CLAUDE.md"],
+    workspaceFiles: [],
+    workspaceRoots: [],
+    upgradeProjects: false
+  };
+
+  let pull = {status: "skipped"};
+  if (args.pull) {
+    pull = await pullRepository(String(args.branch || config.branch || "main"));
+    if (pull.status === "failed" && !allowOffline) {
+      await appendSyncLog(logPath, {at: now(), mode: dryRun ? "dry-run" : "auto-sync", ok: false, pull}, dryRun);
+      throw new Error(`自动拉取失败（${pull.stage}）：${pull.error}`);
+    }
+  }
+
+  const validation = await validateRepository();
+  if (!validation.ok) {
+    await appendSyncLog(logPath, {at: now(), mode: dryRun ? "dry-run" : "auto-sync", ok: false, pull, validationErrors: validation.errors}, dryRun);
+    throw new Error(`标准仓库校验未通过，已中止同步：${validation.errors.join("；")}`);
+  }
+
+  const existingManifest = (await exists(manifestPath)) ? await readJson(manifestPath) : null;
+  const skillsDir = resolve(String(args["skills-dir"] || existingManifest?.skillsDir || join(userHome, ".agents/skills")));
+  const backupRoot = join(stateDir, "backups", now().replaceAll(":", "-").replaceAll(".", "-"));
+
+  const skillSources = (await readdir(join(ROOT, ".agents/skills"), {withFileTypes: true})).filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+  const skills = [];
+  if (!dryRun) await mkdir(skillsDir, {recursive: true});
+  for (const entry of skillSources) {
+    skills.push(await copySkill(join(ROOT, ".agents/skills", entry.name), join(skillsDir, entry.name), existingManifest, dryRun, backupRoot));
+  }
+
+  const {rulesDir, rules} = await copySharedRules(userHome, existingManifest, dryRun, backupRoot);
+
+  const globalBlock = (await readFile(join(ROOT, "templates/global-AGENTS.md"), "utf8")).trim();
+  const projectBlock = (await readFile(join(ROOT, "templates/project-AGENTS.md"), "utf8")).trim();
+  const toolTargets = [...new Set([...(config.toolFiles || []), ...(config.workspaceFiles || [])].map((item) => expandHome(item, userHome)).filter(Boolean))];
+  const managedFiles = [];
+  for (const target of toolTargets) {
+    managedFiles.push(await syncManagedFile(target, globalBlock, {dryRun, appendIfUnmanaged, createIfMissing: false, backupRoot}));
+  }
+
+  const workspaceRoots = (config.workspaceRoots || []).map((item) => expandHome(item, userHome)).filter(Boolean);
+  const projectPaths = await discoverManagedProjects(workspaceRoots);
+  const upgradeProjects = Boolean(args["upgrade-projects"] || config.upgradeProjects);
+  const projects = [];
+  for (const projectRoot of projectPaths) {
+    const agentsResult = await syncManagedFile(join(projectRoot, "AGENTS.md"), projectBlock, {dryRun, appendIfUnmanaged: false, createIfMissing: false, backupRoot});
+    let upgraded = false;
+    if (upgradeProjects) {
+      const lockPath = join(projectRoot, ".engineering-standards/standards-lock.yaml");
+      const old = await readJson(lockPath);
+      const state = await standardsState();
+      const changed = old.standardsVersion !== state.version || old.standardsCommit !== state.commit || old.rulesDigest !== state.rulesDigest;
+      if (changed && !dryRun) {
+        await backupProject(projectRoot);
+        const result = await buildOnboarding(projectRoot);
+        const base = join(projectRoot, ".engineering-standards");
+        const outFiles = [
+          [join(base, "project-profile.json"), json(result.profile)],
+          [join(base, "standards-lock.yaml"), json(result.lock)],
+          [join(base, "compliance-baseline.json"), json(result.baseline)],
+          [join(base, "reports/onboarding-audit.md"), result.report],
+          [join(base, "migration-plan.md"), result.migrationPlan]
+        ];
+        for (const [path, content] of outFiles) await writeText(path, content, false);
+        upgraded = true;
+      } else if (changed && dryRun) {
+        upgraded = true;
+      }
+    }
+    projects.push({project: projectRoot, agents: agentsResult.status, upgraded});
+  }
+
+  const state = await standardsState();
+  const codexTarget = resolve(join(userHome, ".codex/AGENTS.md"));
+  const codexSynced = managedFiles.find((item) => resolve(item.target) === codexTarget && item.digest);
+  const globalAgents = codexSynced
+    ? {target: codexTarget, digest: codexSynced.digest, backup: existingManifest?.globalAgents?.backup || null, targetExisted: true}
+    : existingManifest?.globalAgents || null;
+
+  const manifest = {
+    schemaVersion: 1,
+    repositoryPath: ROOT,
+    version: state.version,
+    commit: state.commit,
+    installedAt: existingManifest?.installedAt || now(),
+    updatedAt: now(),
+    skillsDir,
+    skills: skills.map(({name, target, digest}) => ({name, target, digest})),
+    rulesDir,
+    rules: rules.map(({name, target, digest}) => ({name, target, digest})),
+    globalAgents,
+    managedFiles: managedFiles.filter((item) => item.digest).map(({target, digest}) => ({target, digest}))
+  };
+  await writeText(manifestPath, json(manifest), dryRun);
+
+  const summary = {
+    at: now(),
+    mode: dryRun ? "dry-run" : "auto-sync",
+    ok: true,
+    version: state.version,
+    commit: state.commit,
+    pull,
+    skillsChanged: skills.filter((item) => !item.unchanged).length,
+    rulesChanged: rules.filter((item) => !item.unchanged).length,
+    managedFiles,
+    projects
+  };
+  await appendSyncLog(logPath, summary, dryRun);
+  process.stdout.write(json(summary));
 }
 
 async function install(args, syncMode = false) {
@@ -531,6 +799,7 @@ async function install(args, syncMode = false) {
   const skills = [];
   if (!dryRun) await mkdir(skillsDir, {recursive: true});
   for (const entry of sources) skills.push(await copySkill(join(ROOT, ".agents/skills", entry.name), join(skillsDir, entry.name), existingManifest, dryRun, backupRoot));
+  const {rulesDir, rules} = await copySharedRules(userHome, existingManifest, dryRun, backupRoot);
 
   let globalAgents = existingManifest?.globalAgents || null;
   if (globalPlan) {
@@ -543,9 +812,9 @@ async function install(args, syncMode = false) {
   }
 
   const state = await standardsState();
-  const manifest = {schemaVersion: 1, repositoryPath: ROOT, version: state.version, commit: state.commit, installedAt: existingManifest?.installedAt || now(), updatedAt: now(), skillsDir, skills, globalAgents};
+  const manifest = {schemaVersion: 1, repositoryPath: ROOT, version: state.version, commit: state.commit, installedAt: existingManifest?.installedAt || now(), updatedAt: now(), skillsDir, skills: skills.map(({name, target, digest}) => ({name, target, digest})), rulesDir, rules: rules.map(({name, target, digest}) => ({name, target, digest})), globalAgents};
   await writeText(manifestPath, json(manifest), dryRun);
-  process.stdout.write(json({mode: dryRun ? "dry-run" : syncMode ? "synced" : "installed", manifestPath, skills: skills.map((item) => item.target), globalAgents: globalAgents?.target || "未修改"}));
+  process.stdout.write(json({mode: dryRun ? "dry-run" : syncMode ? "synced" : "installed", manifestPath, skills: skills.map((item) => item.target), rules: rules.map((item) => item.target), globalAgents: globalAgents?.target || "未修改"}));
 }
 
 async function uninstall(args) {
@@ -555,6 +824,7 @@ async function uninstall(args) {
   const manifest = await readJson(manifestPath);
   const dryRun = Boolean(args["dry-run"]);
   const removed = [];
+  const removedRules = [];
   const restored = [];
   const preserved = [];
   for (const skill of manifest.skills || []) {
@@ -564,6 +834,15 @@ async function uninstall(args) {
     else {
       if (!dryRun) await rm(skill.target, {recursive: true, force: true});
       removed.push(skill.target);
+    }
+  }
+  for (const rule of manifest.rules || []) {
+    if (!(await exists(rule.target))) continue;
+    const digest = await fileDigest(rule.target);
+    if (digest !== rule.digest) preserved.push({path: rule.target, reason: "规则文件已被用户修改，未删除"});
+    else {
+      if (!dryRun) await rm(rule.target, {force: true});
+      removedRules.push(rule.target);
     }
   }
   if (manifest.globalAgents?.target && await exists(manifest.globalAgents.target)) {
@@ -578,7 +857,7 @@ async function uninstall(args) {
     }
   }
   if (!dryRun && preserved.length === 0) await rm(manifestPath, {force: true});
-  process.stdout.write(json({mode: dryRun ? "dry-run" : "uninstalled", removed, restored, preserved, manifestRetained: preserved.length > 0}));
+  process.stdout.write(json({mode: dryRun ? "dry-run" : "uninstalled", removed, removedRules, restored, preserved, manifestRetained: preserved.length > 0}));
 }
 
 async function backupProject(projectRoot) {
@@ -636,7 +915,7 @@ async function rollback(args) {
 }
 
 function usage() {
-  return `Engineering Standards CLI\n\nCommands:\n  doctor\n  check\n  install [--dry-run] [--global-agents]\n  sync [--dry-run]\n  uninstall [--dry-run]\n  init --project <path> [--dry-run]\n  onboard --project <path> [--dry-run]\n  audit --project <path>\n  upgrade --project <path> [--dry-run]\n  rollback --project <path> --list|--latest\n`;
+  return `Engineering Standards CLI\n\nCommands:\n  doctor\n  check\n  install [--dry-run] [--global-agents]\n  sync [--dry-run]\n  auto-sync [--pull] [--allow-offline] [--append-managed] [--upgrade-projects] [--config <path>] [--dry-run]\n  uninstall [--dry-run]\n  init --project <path> [--dry-run]\n  onboard --project <path> [--dry-run]\n  audit --project <path>\n  upgrade --project <path> [--dry-run]\n  rollback --project <path> --list|--latest\n`;
 }
 
 async function main() {
@@ -650,6 +929,7 @@ async function main() {
     if (!result.ok) process.exitCode = 1;
   } else if (command === "install") await install(args, false);
   else if (command === "sync") await install(args, true);
+  else if (command === "auto-sync") await autoSync(args);
   else if (command === "uninstall") await uninstall(args);
   else if (command === "init" || command === "onboard") await onboard(args, false);
   else if (command === "audit") await onboard(args, true);

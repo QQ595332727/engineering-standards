@@ -180,3 +180,59 @@ test("invalid paths and unknown commands fail without partial project mutation",
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /未知命令/u);
 });
+
+test("auto-sync updates skills, shared rules, multi-tool managed blocks and workspace projects without clobbering custom rules", async (context) => {
+  const sandbox = await mkdtemp(join(tmpdir(), "engineering-standards-autosync-"));
+  context.after(() => rm(sandbox, {recursive: true, force: true}));
+  const fakeHome = join(sandbox, "home");
+  const workspace = join(sandbox, "workspace");
+  const managedProject = join(workspace, "site-a");
+  const unmanagedProject = join(workspace, "site-b");
+
+  await put(join(fakeHome, ".gemini/config/GEMINI.md"), "# Private Supabase Rules\n\nKeep private intact.\n\n<!-- engineering-standards:begin -->\nold block\n<!-- engineering-standards:end -->\n");
+  await put(join(fakeHome, ".codex/AGENTS.md"), "<!-- engineering-standards:begin -->\nold codex block\n<!-- engineering-standards:end -->\n");
+  await put(join(fakeHome, ".claude/CLAUDE.md"), "# Unmanaged custom Claude rules only\n");
+  await put(join(workspace, "AGENTS.md"), "# Workspace Header\n\n<!-- engineering-standards:begin -->\nold workspace block\n<!-- engineering-standards:end -->\n");
+
+  await put(join(managedProject, "package.json"), JSON.stringify({name: "site-a"}));
+  await put(join(managedProject, "AGENTS.md"), "# Site A custom rules\n\n<!-- engineering-standards:begin -->\nold project block\n<!-- engineering-standards:end -->\n");
+  await put(join(managedProject, ".engineering-standards/standards-lock.yaml"), JSON.stringify({schemaVersion: 1, standardsVersion: "0.3.0", standardsCommit: "old", rulesDigest: "old"}));
+  await put(join(unmanagedProject, "AGENTS.md"), "# Site B untouched\n");
+
+  const configPath = join(fakeHome, ".engineering-standards/sync-config.json");
+  await put(configPath, JSON.stringify({
+    schemaVersion: 1,
+    branch: "main",
+    toolFiles: ["~/.codex/AGENTS.md", "~/.gemini/config/GEMINI.md", "~/.claude/CLAUDE.md"],
+    workspaceFiles: [join(workspace, "AGENTS.md")],
+    workspaceRoots: [workspace],
+    upgradeProjects: false
+  }, null, 2));
+
+  const result = run(["auto-sync", "--user-home", fakeHome, "--config", configPath], root);
+  assert.equal(result.status, 0, result.stderr);
+  const summary = JSON.parse(result.stdout);
+  assert.equal(summary.ok, true);
+  assert.equal(summary.projects.length, 1);
+  assert.equal(summary.projects[0].agents, "updated");
+
+  const geminiText = await readFile(join(fakeHome, ".gemini/config/GEMINI.md"), "utf8");
+  assert.match(geminiText, /Keep private intact/u);
+  assert.match(geminiText, /PERF-BUDGET-001/u);
+  assert.doesNotMatch(geminiText, /old block/u);
+
+  const claudeText = await readFile(join(fakeHome, ".claude/CLAUDE.md"), "utf8");
+  assert.equal(claudeText, "# Unmanaged custom Claude rules only\n");
+
+  const siteAText = await readFile(join(managedProject, "AGENTS.md"), "utf8");
+  assert.match(siteAText, /# Site A custom rules/u);
+  assert.match(siteAText, /PERF-BUDGET-001/u);
+  assert.doesNotMatch(siteAText, /old project block/u);
+
+  const sharedRule = await readFile(join(fakeHome, ".agents/rules/performance-by-default.md"), "utf8");
+  assert.match(sharedRule, /Performance-by-Default/u);
+
+  const logLines = (await readFile(join(fakeHome, ".engineering-standards/sync.log"), "utf8")).trim().split(/\r?\n/u);
+  assert.equal(logLines.length, 1);
+  assert.equal(JSON.parse(logLines[0]).ok, true);
+});

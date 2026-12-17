@@ -65,6 +65,20 @@ test("Gmail formatting has its own DEFAULT rule without weakening account matchi
   assert.equal(data.rules.find((rule) => rule.id === "INPUT-EMAIL-001").level, "MUST");
 });
 
+test("performance-by-default rule is universal MUST and preserves UX and security boundaries", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const perf = data.rules.find((item) => item.id === "PERF-BUDGET-001");
+  assert.ok(perf);
+  assert.equal(perf.level, "MUST");
+  assert.equal(perf.scope, "universal");
+  assert.equal(perf.status, "active");
+  assert.deepEqual(perf.applicability.anyCapabilities, ["always"]);
+  assert.ok(perf.policyRefs.includes("policies/security.yaml#/performance"));
+  assert.match(perf.text, /付费版/u);
+  assert.match(perf.text, /用户体验/u);
+  assert.match(perf.text, /安全边界/u);
+});
+
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {
   const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
   assert.equal(auth.email.trim, true);

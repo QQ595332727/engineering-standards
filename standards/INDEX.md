@@ -14,6 +14,7 @@
 | 异常 | ERR-PROBLEM-001 |
 | 日志 | LOG-REDACT-001 |
 | 测试 | TEST-BOUNDARY-001 |
+| 性能与资源预算 | [PERF-BUDGET-001](performance.md) |
 | 部署 | DEPLOY-EVIDENCE-001、CF-STATIC-001 |
 
 规则等级只有 MUST、DEFAULT、SHOULD；PROJECT 是作用域而非强度。项目可覆盖 DEFAULT，偏离 SHOULD 要记录理由，MUST 只能通过有期限、经批准并含补偿控制的例外流程处理。
