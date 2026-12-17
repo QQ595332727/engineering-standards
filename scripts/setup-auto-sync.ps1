@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Registers or removes the Windows Scheduled Task that automatically pulls and syncs Engineering Standards across all AI tools and managed projects.
+  Registers or removes the Windows background auto-sync (non-admin Scheduled Task + per-user Startup launcher) that automatically pulls and syncs Engineering Standards across all AI tools and managed projects.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts/setup-auto-sync.ps1 -WorkspaceRoot "C:\WebsiteSource"
@@ -16,13 +16,21 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+$stateDir = Join-Path $HOME ".engineering-standards"
+$runnerPath = Join-Path $stateDir "run-auto-sync.vbs"
+$startupDir = [Environment]::GetFolderPath("Startup")
+$startupRunner = Join-Path $startupDir "$TaskName.vbs"
+
 if ($Uninstall) {
-  $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-  if ($existing) {
-    Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+  $null = & schtasks.exe /Delete /TN $TaskName /F 2>&1
+  if ($LASTEXITCODE -eq 0) {
     Write-Output "Removed scheduled task: $TaskName"
   } else {
     Write-Output "Scheduled task not found: $TaskName"
+  }
+  if (Test-Path $startupRunner) {
+    Remove-Item -Path $startupRunner -Force
+    Write-Output "Removed startup launcher: $startupRunner"
   }
   exit 0
 }
@@ -31,7 +39,6 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $esScript = Join-Path $repoRoot "scripts\es.mjs"
 $nodeCmd = (Get-Command node -ErrorAction Stop).Source
 
-$stateDir = Join-Path $HOME ".engineering-standards"
 $configPath = Join-Path $stateDir "sync-config.json"
 if (-not (Test-Path $stateDir)) {
   New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
@@ -68,7 +75,6 @@ if (-not (Test-Path $configPath)) {
   Write-Output "Kept existing sync config: $configPath"
 }
 
-$runnerPath = Join-Path $stateDir "run-auto-sync.vbs"
 $argLine = "`"$esScript`" auto-sync --pull --allow-offline"
 $vbsContent = @"
 Set shell = CreateObject("WScript.Shell")
@@ -76,11 +82,15 @@ shell.Run """$nodeCmd"" $argLine", 0, True
 "@
 Set-Content -Path $runnerPath -Value $vbsContent -Encoding ASCII
 
-$action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$runnerPath`"" -WorkingDirectory $repoRoot
-$triggerLogon = New-ScheduledTaskTrigger -AtLogOn
-$triggerPeriodic = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes) -RepetitionDuration (New-TimeSpan -Days 3650)
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+if ($startupDir -and (Test-Path $startupDir)) {
+  Copy-Item -Path $runnerPath -Destination $startupRunner -Force
+  Write-Output "Installed per-user logon launcher: $startupRunner"
+}
 
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($triggerLogon, $triggerPeriodic) -Settings $settings -Description "Automatically pulls and syncs Engineering Standards across AI tools and managed repositories." -Force | Out-Null
+$taskCmd = "wscript.exe `"$runnerPath`""
+$output = & schtasks.exe /Create /SC MINUTE /MO $IntervalMinutes /TN $TaskName /TR $taskCmd /F 2>&1
+if ($LASTEXITCODE -ne 0) {
+  throw "Failed to register scheduled task ($TaskName): $output"
+}
 
-Write-Output "Registered scheduled task: $TaskName (AtLogOn + every $IntervalMinutes minutes, silent)"
+Write-Output "Registered scheduled task: $TaskName (every $IntervalMinutes minutes + logon launcher, no admin required, silent)"
