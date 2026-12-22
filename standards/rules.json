@@ -441,6 +441,28 @@
       "applicability": {"anyCapabilities": ["always"], "absenceMeansNotApplicable": false},
       "severity": "high",
       "evidenceChecks": [{"kind": "path-any", "paths": ["tests", "test", "spec", "__tests__"]}]
+    },
+    {
+      "id": "PAY-OPCPAY-001",
+      "name": "统一支付宝（opcpay）极速到账、多站密钥隔离与低资源支付架构",
+      "version": "0.1.0",
+      "status": "active",
+      "scope": "universal",
+      "triggers": ["payment", "billing", "opcpay"],
+      "level": "DEFAULT",
+      "text": "采用 opcpay 支付宝积分充值的多站点项目默认统一采用本支付架构：各站统一环境变量名（ALIPAY_API_10/20/50/100/500/1000）但在各自 Cloudflare 后台独立配置密钥；数据库侧维护原子状态机与幂等键并持久化 qr_code/pay_url/active_at；未过期订单走实时 /access + 幂等 /consume 快路径实现 3-6 秒到账；Worker 层实施 60 秒 JWT 校验缓存与 RAM + Edge Cache 套餐缓存，前台实行 3s/6s/15s 阶梯轮询（10 分钟硬停）且零 Realtime 订阅，未付弃单二维码过期 2 小时后停止后台巡检；前端点击即并行预取并以本地 Canvas Q 级容错直接绘制带居中支付宝 Logo 的高清二维码。今后任意站点改动支付逻辑必须自动同步更新 engineering-standards 文档。",
+      "rationale": "依赖 /transactions/query 后台同步会导致约 2 分钟到账延迟，远端码图 CDN 与冷节点套餐查询会拖慢出码至 5-7 秒，而无节制轮询、重复 Auth 查询、Realtime 占位与 48 小时弃单巡检会快速消耗免费版 Cloudflare 与 Supabase 配额。",
+      "policyRefs": ["policies/security.yaml#/payment"],
+      "exceptions": "非 opcpay 渠道或有特殊合规要求的支付流程可在项目配置中声明覆盖。",
+      "implementationMappings": ["每档位独立环境变量与多站隔离", "数据库原子状态机与 active_at 刷新", "实时 /access + /consume 结算与 waitUntil/Cron 兜底", "Worker JWT 缓存与 Edge Cache 套餐缓存", "点击并行预取与本地 Q 级带 Logo 二维码渲染"],
+      "acceptance": ["各站点仅读取自身 Cloudflare 后台环境变量且绝不泄露密钥", "实付订单通过 /access + /consume 在 3-6 秒内原子发分且并发/断网不重发", "付款页零 Realtime 订阅、60s 内重复轮询仅触发 1 次 Auth 校验、弃单过期 2 小时后停止巡检", "本地合成带 Logo 二维码在 480/240/180px 下均 100% 可解码", "支付逻辑变更同步更新 engineering-standards"],
+      "tests": ["tests/standards.test.mjs"],
+      "sources": ["https://developers.cloudflare.com/workers/runtime-apis/cache/", "https://supabase.com/docs/guides/database/postgres/indexes"],
+      "verifiedAt": "2026-12-22",
+      "changes": [{"version": "0.1.0", "date": "2026-12-22", "summary": "沉淀图片大王线上实测验证的 opcpay 统一支付架构、免费版省资源护栏与变更自动同步规范"}],
+      "applicability": {"anyCapabilities": ["payment", "billing"], "absenceMeansNotApplicable": true},
+      "severity": "high",
+      "evidenceChecks": [{"kind": "content", "pattern": "ALIPAY_API_|opcpay", "globs": ["**/*.ts", "**/*.tsx", "**/*.mjs", "wrangler.jsonc"]}]
     }
   ]
 }

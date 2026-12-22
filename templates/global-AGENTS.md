@@ -10,4 +10,7 @@
 3. 写盘与日志放大（滚动续期按阈值写盘、禁止每请求写审计表或高噪音日志）；
 4. 索引、包体与清理闭环（避免 `TEXT::jsonb` 全扫、大图/静态不内联动态包、定时清理在最小权限角色下实测通过）；
 5. 体验与安全底线（不闪屏、不降实时性、不破坏旧客户端兼容、私有资源不公开缓存、鉴权/隔离/限流不弱化）。
+
+### 统一支付宝支付架构与自动同步（PAY-OPCPAY-001 · DEFAULT）
+采用支付宝 `opcpay` 充值的站点默认复用 `~/.agents/rules/alipay-opcpay-payment.md`（各站独立 Cloudflare `ALIPAY_API_10..1000` 密钥、实时 `/access` + 幂等 `/consume` 3–6 秒到账、Worker JWT 缓存与 Edge Cache、阶梯轮询 + 零 Realtime、点击预取 + 本地 Q 级带 Logo 二维码）。**今后任意站点修改支付核心逻辑时，必须同步更新 `engineering-standards` 对应文档并推送同步。**
 <!-- engineering-standards:end -->

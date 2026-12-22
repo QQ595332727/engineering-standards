@@ -79,6 +79,24 @@ test("performance-by-default rule is universal MUST and preserves UX and securit
   assert.match(perf.text, /安全边界/u);
 });
 
+test("unified Alipay opcpay payment rule encodes site secret isolation, fast settlement, resource guardrails and auto-sync", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const pay = data.rules.find((item) => item.id === "PAY-OPCPAY-001");
+  assert.ok(pay);
+  assert.equal(pay.level, "DEFAULT");
+  assert.equal(pay.scope, "universal");
+  assert.equal(pay.status, "active");
+  assert.ok(pay.policyRefs.includes("policies/security.yaml#/payment"));
+  assert.match(pay.text, /ALIPAY_API_10/u);
+  assert.match(pay.text, /\/access/u);
+  assert.match(pay.text, /\/consume/u);
+  assert.match(pay.text, /Realtime/u);
+  assert.match(pay.text, /engineering-standards/u);
+  const sharedDoc = await readFile(join(root, "rules/alipay-opcpay-payment.md"), "utf8");
+  assert.match(sharedDoc, /ALIPAY_API_1000/u);
+  assert.match(sharedDoc, /active_at/u);
+});
+
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {
   const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
   assert.equal(auth.email.trim, true);

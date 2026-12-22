@@ -2,6 +2,11 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.5.0 - 2026-12-22
+
+- 新增通用 DEFAULT 规则 `PAY-OPCPAY-001`（`standards/payment.md` 与 `rules/alipay-opcpay-payment.md`），沉淀经线上验证的支付宝（`opcpay`）多站统一支付架构：各站独立 Cloudflare `ALIPAY_API_10..1000` 密钥、数据库原子状态机与 `active_at` 活跃窗口刷新、实时 `/access` + 幂等 `/consume` 3–6 秒极速到账、Worker 60s JWT 校验缓存与 Edge Cache 套餐缓存、阶梯轮询与零 Realtime 占用、2 小时弃单巡检短尾、点击并行预取及本地 Q 级容错带居中支付宝 Logo 二维码绘制。
+- 在全局受管理规则模板 `templates/global-AGENTS.md` 中固化「支付逻辑改动自动同步至 `engineering-standards`」机制，方便多站点直接复用。
+
 ## 0.4.0 - 2026-12-17
 
 - 新增通用 MUST 规则 `PERF-BUDGET-001`（高性能默认架构与开发前资源预算门禁）及共享规则文档 `rules/performance-by-default.md`，明确免费版与付费版均以高性能为首要目标，且绝不牺牲用户体验与安全边界。
