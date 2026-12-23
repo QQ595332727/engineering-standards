@@ -97,6 +97,33 @@ test("unified Alipay opcpay payment rule encodes site secret isolation, fast set
   assert.match(sharedDoc, /active_at/u);
 });
 
+test("Turnstile pre-execution rule encodes relaxed timeouts, hidden-tab guard, public-page zero load and server boundaries", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const human = data.rules.find((item) => item.id === "AUTH-HUMAN-001");
+  assert.ok(human);
+  assert.equal(human.level, "DEFAULT");
+  assert.equal(human.scope, "universal");
+  assert.equal(human.status, "active");
+  assert.ok(human.policyRefs.includes("policies/authentication.yaml#/humanVerification"));
+  assert.match(human.text, /30s/u);
+  assert.match(human.text, /20s/u);
+  assert.match(human.text, /45s\/60s/u);
+  assert.match(human.text, /refresh-expired/u);
+  assert.match(human.text, /0 Turnstile/u);
+  const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
+  assert.equal(auth.humanVerification.scriptLoadTimeoutMs, 30000);
+  assert.equal(auth.humanVerification.configRequestTimeoutMs, 20000);
+  assert.equal(auth.humanVerification.challengeTimeoutMs, 60000);
+  assert.equal(auth.humanVerification.autoFallbackTimeoutMs, 45000);
+  assert.equal(auth.humanVerification.retry, "auto");
+  assert.equal(auth.humanVerification.retryIntervalMs, 4000);
+  assert.equal(auth.humanVerification.pauseRefreshWhenHidden, true);
+  assert.equal(auth.humanVerification.zeroLoadOnPublicPages, true);
+  const sharedDoc = await readFile(join(root, "rules/turnstile-human-check.md"), "utf8");
+  assert.match(sharedDoc, /visibilitychange/u);
+  assert.match(sharedDoc, /PlatformView/u);
+});
+
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {
   const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
   assert.equal(auth.email.trim, true);

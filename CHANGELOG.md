@@ -2,6 +2,11 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.6.0 - 2026-12-23
+
+- 新增通用 DEFAULT 规则 `AUTH-HUMAN-001`（`standards/authentication.md`、`policies/authentication.yaml#/humanVerification` 与 `rules/turnstile-human-check.md`），沉淀经斑马个人收款通验证的 Cloudflare Turnstile 页面底部预执行与超时回退规范：脚本加载 30s / 配置与校验请求 20s / 整体挑战 45s–60s 超时、`retry: auto`（`retry-interval: 4000`）与交互延展、表单立即可输入 + 底部预执行 + 关键提交按钮验证前禁用通过即解锁、Token 过期即清空锁钮且后台页签零死刷（切回前台过期才 `reset()`）、消费/失败后原地静默重置、公开页 0 加载、服务端 `siteverify` 与防重放零弱化，以及 Android 原生 `PlatformView` 懒挂载模式。
+- 在 `templates/global-AGENTS.md` 中同步登记 `AUTH-HUMAN-001` 规范入口。
+
 ## 0.5.0 - 2026-12-22
 
 - 新增通用 DEFAULT 规则 `PAY-OPCPAY-001`（`standards/payment.md` 与 `rules/alipay-opcpay-payment.md`），沉淀经线上验证的支付宝（`opcpay`）多站统一支付架构：各站独立 Cloudflare `ALIPAY_API_10..1000` 密钥、数据库原子状态机与 `active_at` 活跃窗口刷新、实时 `/access` + 幂等 `/consume` 3–6 秒极速到账、Worker 60s JWT 校验缓存与 Edge Cache 套餐缓存、阶梯轮询与零 Realtime 占用、2 小时弃单巡检短尾、点击并行预取及本地 Q 级容错带居中支付宝 Logo 二维码绘制。

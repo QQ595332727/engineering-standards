@@ -463,6 +463,28 @@
       "applicability": {"anyCapabilities": ["payment", "billing"], "absenceMeansNotApplicable": true},
       "severity": "high",
       "evidenceChecks": [{"kind": "content", "pattern": "ALIPAY_API_|opcpay", "globs": ["**/*.ts", "**/*.tsx", "**/*.mjs", "wrangler.jsonc"]}]
+    },
+    {
+      "id": "AUTH-HUMAN-001",
+      "name": "Cloudflare Turnstile 页面底部预执行与超时回退规范",
+      "version": "0.1.0",
+      "status": "active",
+      "scope": "universal",
+      "triggers": ["authentication", "captcha", "turnstile"],
+      "level": "DEFAULT",
+      "text": "采用 Cloudflare Turnstile 的登录、注册、找回密码、改密与高风险表单页面默认采用表单底部预执行模式：表单进入立即可输入，底部同步启动 Turnstile（脚本加载超时 30s、配置/核验请求超时 20s、整体挑战超时 45s/60s、开启 retry: auto 与 retry-interval: 4000 及交互延展）；关键提交按钮在验证通过前禁用、通过即解锁；启用 refresh-expired: auto 且过期立即清空 Token 锁钮，后台页签不死刷、切回前台若已过期才自动 reset()；Token 消费或提交失败后原地静默重置；支持图片验证码回退的项目在失败/超时/旧内核时自动回退且不抢焦点、输满 6 位自动解锁；公开首页与 SEO 页保持 0 Turnstile 加载，服务端 siteverify、一次性防重放与限流零弱化。",
+      "rationale": "点击提交后再挂载 Turnstile 会迫使用户在填完表单后额外干等验证加载，15s 过短超时在弱网下会频繁误报或误切验证码，而后台页签无节制自动刷新会浪费验证配额与流量。",
+      "policyRefs": ["policies/authentication.yaml#/humanVerification"],
+      "exceptions": "不使用 Turnstile 或按业务合规要求使用其他验证方案时可在项目配置中记录覆盖；公开页 0 加载与服务端校验边界仍受 PERF-BUDGET-001 和 AUTH-VERIFY-001 约束。",
+      "implementationMappings": ["rules/turnstile-human-check.md", "30s 脚本超时 + 20s 配置超时 + 45s/60s 挑战超时", "页面底部预执行 + 关键按钮门禁 + 消费/失败原地重置", "visibilitychange 后台零死刷", "Android 原生 PlatformView 懒挂载内嵌"],
+      "acceptance": ["受保护表单进入即可输入且底部立即开始预执行，验证通过前关键提交按钮禁用、通过即解锁", "脚本加载超时 >= 30s、配置/核验请求超时 >= 20s、整体挑战超时 >= 45s/60s 且开启 retry auto", "Token 过期立即清空并锁钮，后台页签不死刷，切回前台若已过期自动 reset()", "消费或失败后原地清空并重置，绝不重放一次性 Token", "公开首页与 SEO 页零 Turnstile 脚本加载"],
+      "tests": ["tests/standards.test.mjs"],
+      "sources": ["https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/", "https://developers.cloudflare.com/turnstile/get-started/server-side-validation/"],
+      "verifiedAt": "2026-12-23",
+      "changes": [{"version": "0.1.0", "date": "2026-12-23", "summary": "沉淀斑马个人收款通验证的 Turnstile 底部预执行、放宽超时、后台零死刷与跨端内嵌规范"}],
+      "applicability": {"anyCapabilities": ["captcha", "authentication"], "absenceMeansNotApplicable": true},
+      "severity": "high",
+      "evidenceChecks": [{"kind": "content", "pattern": "refresh-expired|retry-interval|visibilitychange", "globs": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]}]
     }
   ]
 }

@@ -42,5 +42,20 @@
     "captchaRefreshDoesNotReset": true,
     "totpTimeStepDoesNotReset": true,
     "safeRecoveryRequired": true
+  },
+  "humanVerification": {
+    "provider": "cloudflare-turnstile",
+    "preExecuteOnAuthPages": true,
+    "scriptLoadTimeoutMs": 30000,
+    "configRequestTimeoutMs": 20000,
+    "challengeTimeoutMs": 60000,
+    "autoFallbackTimeoutMs": 45000,
+    "retry": "auto",
+    "retryIntervalMs": 4000,
+    "refreshExpired": "auto",
+    "refreshTimeout": "auto",
+    "pauseRefreshWhenHidden": true,
+    "zeroLoadOnPublicPages": true,
+    "serverSiteverifyRequired": true
   }
 }

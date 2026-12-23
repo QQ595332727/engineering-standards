@@ -13,4 +13,7 @@
 
 ### 统一支付宝支付架构与自动同步（PAY-OPCPAY-001 · DEFAULT）
 采用支付宝 `opcpay` 充值的站点默认复用 `~/.agents/rules/alipay-opcpay-payment.md`（各站独立 Cloudflare `ALIPAY_API_10..1000` 密钥、实时 `/access` + 幂等 `/consume` 3–6 秒到账、Worker JWT 缓存与 Edge Cache、阶梯轮询 + 零 Realtime、点击预取 + 本地 Q 级带 Logo 二维码）。**今后任意站点修改支付核心逻辑时，必须同步更新 `engineering-standards` 对应文档并推送同步。**
+
+### Cloudflare Turnstile 底部预执行与超时回退（AUTH-HUMAN-001 · DEFAULT）
+采用 Turnstile 保护的认证与表单页面默认遵循 `~/.agents/rules/turnstile-human-check.md`（脚本 30s / 配置 20s / 挑战 45s–60s 超时 + `retry: auto`、页面底部预执行、表单立即可输入、关键提交按钮验证前禁用通过即解锁、过期锁钮且后台页签不死刷、消费/失败后原地静默重置、公开首页与 SEO 页 0 加载、服务端防重放与限流零弱化）。
 <!-- engineering-standards:end -->

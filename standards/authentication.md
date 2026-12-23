@@ -7,3 +7,7 @@
 ## AUTH-SESSION-001 会话生命周期与真实失效
 
 会话必须响应账号封禁、撤权和密码修改。默认连续 30 天无真实用户操作后退出；这个值是项目 DEFAULT，不是 NIST 强制值。心跳、推送和后台任务不续活。
+
+## AUTH-HUMAN-001 Cloudflare Turnstile 页面底部预执行与超时回退
+
+采用 Cloudflare Turnstile 保护的认证与高风险表单页面，默认采用表单底部预执行模式与放宽超时策略（完整细则见 `rules/turnstile-human-check.md`）：脚本加载超时 30s、配置/校验请求超时 20s、整体挑战超时 45s/60s 并启用 `retry: "auto"`（`retry-interval: 4000`）与交互延展；表单进入即可输入，关键提交按钮在验证通过前保持禁用、通过即解锁，Token 过期立即清空锁钮且后台页签不死刷（切回前台过期才 `reset()`），消费或提交失败后原地静默重置；公开首页与 SEO 页保持 0 Turnstile 加载，服务端 `siteverify`、一次性防重放与限流零弱化。
