@@ -12,5 +12,6 @@
   "deployment": {"evidenceLayers": ["local", "git", "database", "build", "deployment", "client"]},
   "cloudflare": {"publicStaticOutsideBusinessWorker": true, "privateSharedCache": false},
   "performance": {"preCodeBudgetGateRequired": true, "anonymousZeroApiOnPublicPages": true, "preserveUxAndSecurity": true, "leastPrivilegeCronTested": true},
+  "seoGeo": {"prerenderInRootNotNoscript": true, "singleClearH1PerPage": true, "noFabricatedRatings": true, "avoidUnratedSoftwareAppSchema": true, "allowMainstreamAiCrawlers": true, "lazyLoadNonHomeChunks": true, "targetPageSpeedScore": 90},
   "payment": {"perSiteIsolatedApiSecrets": true, "atomicIdempotentCredit": true, "realTimeAccessConsumeFastPath": true, "localQrWithCenteredLogo": true, "zeroRealtimeOnPaymentPage": true, "autoSyncStandardOnChange": true}
 }

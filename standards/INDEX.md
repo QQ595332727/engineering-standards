@@ -15,6 +15,7 @@
 | 日志 | LOG-REDACT-001 |
 | 测试 | TEST-BOUNDARY-001 |
 | 性能与资源预算 | [PERF-BUDGET-001](performance.md) |
+| SEO / GEO 与首屏速度 | [SEO-GEO-001](seo-geo.md) |
 | 支付与充值 | [PAY-OPCPAY-001](payment.md) |
 | 部署 | DEPLOY-EVIDENCE-001、CF-STATIC-001 |
 

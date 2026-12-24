@@ -485,6 +485,28 @@
       "applicability": {"anyCapabilities": ["captcha", "authentication"], "absenceMeansNotApplicable": true},
       "severity": "high",
       "evidenceChecks": [{"kind": "content", "pattern": "refresh-expired|retry-interval|visibilitychange", "globs": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]}]
+    },
+    {
+      "id": "SEO-GEO-001",
+      "name": "全站 SEO、GEO（LLM 可读性）与首屏性能默认规范",
+      "version": "0.1.0",
+      "status": "active",
+      "scope": "universal",
+      "triggers": ["always"],
+      "level": "DEFAULT",
+      "text": "所有面向公网的网站与公开页面默认遵循以下 SEO/GEO 与首屏速度规范：1）在原始 HTML 的 <div id=\"root\"> 或 SSR 主 DOM 内直接预渲染完整语义内容（唯一 H1、核心摘要、结构化事实与内链），严禁仅塞进 <noscript> 导致无 JS 爬虫看到空白页；2）每页有且仅有 1 个位于顶部主区的明确 H1，其余区块按 H2/H3 递进；3）标题与元描述长度完整且关键词前置（中文标题约 22-34 字、描述约 70-130 字），禁止构建脚本误覆盖；4）无真实评分数据时禁止捏造假评分，改用 @type: Service 替代易报缺评分错误的 SoftwareApplication/WebApplication；5）robots.txt 显式放行 Googlebot、Baiduspider、Bingbot 与 GPTBot、OAI-SearchBot、ClaudeBot、PerplexityBot 等主流 AI 爬虫，并配套 sitemap.xml 与 llms.txt；6）首页严禁同步打包非首页重型工具与路由，首屏关键图显式标明宽高与 fetchpriority=\"high\"，目标 PageSpeed >= 90。",
+      "rationale": "SPA 空 root 仅靠 noscript 会被多数 AI/LLM 爬虫判定为空白页与缺失 H1，缺评分的 SoftwareApplication 会触发结构化数据警告，而首页同步加载非首页重包会直接拖低移动端 PageSpeed 得分。",
+      "policyRefs": ["policies/security.yaml#/seoGeo"],
+      "exceptions": "纯内网后台或明确 noindex 的私有应用无需配置公开页 SEO/GEO。",
+      "implementationMappings": ["rules/seo-geo-web-vitals.md", "<div id=\"root\"> 静态预渲染语义 HTML", "唯一 H1 与标题/描述长度守卫", "Service JSON-LD 零造假结构化数据", "robots.txt 放行 GPTBot 等 AI 爬虫与 llms.txt", "非首页路由与重组件按需懒加载"],
+      "acceptance": ["公开页原始 HTML 的 #root 或主 DOM 非空且包含唯一 H1（不依赖 noscript）", "首页与落地页 title、meta description 长度合理且未被子模块短文案覆盖", "JSON-LD 无未评分 SoftwareApplication/WebApplication 报错且零虚假评分", "robots.txt 放行 GPTBot/OAI-SearchBot/ClaudeBot/PerplexityBot/Googlebot 并声明 Sitemap", "首页不预加载非首页重型工具分包且关键图具备显式宽高"],
+      "tests": ["tests/standards.test.mjs"],
+      "sources": ["https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data", "https://web.dev/articles/vitals"],
+      "verifiedAt": "2026-12-24",
+      "changes": [{"version": "0.1.0", "date": "2026-12-24", "summary": "新增面向全站所有公开页面的 SEO、GEO（LLM 可读性）与 PageSpeed 默认规范"}],
+      "applicability": {"anyCapabilities": ["always"], "absenceMeansNotApplicable": false},
+      "severity": "normal",
+      "evidenceChecks": [{"kind": "content", "pattern": "application/ld\\+json|robots\\.txt|llms\\.txt", "globs": ["**/*.html", "**/*.mjs", "**/*.ts", "**/*.tsx", "**/*.py", "robots.txt"]}]
     }
   ]
 }

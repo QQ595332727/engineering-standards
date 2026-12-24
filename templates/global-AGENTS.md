@@ -16,4 +16,7 @@
 
 ### Cloudflare Turnstile 底部预执行与超时回退（AUTH-HUMAN-001 · DEFAULT）
 采用 Turnstile 保护的认证与表单页面默认遵循 `~/.agents/rules/turnstile-human-check.md`（脚本 30s / 配置 20s / 挑战 45s–60s 超时 + `retry: auto`、页面底部预执行、表单立即可输入、关键提交按钮验证前禁用通过即解锁、过期锁钮且后台页签不死刷、消费/失败后原地静默重置、公开首页与 SEO 页 0 加载、服务端防重放与限流零弱化）。
+
+### 全站 SEO、GEO（LLM 可读性）与首屏速度默认规范（SEO-GEO-001 · DEFAULT）
+所有网站与公开页面默认遵循 `~/.agents/rules/seo-geo-web-vitals.md`（原始 HTML 在 `#root`/主 DOM 内直接预渲染语义内容与唯一 `<h1>` 而非仅放 `<noscript>`、合理长度且关键词前置的标题与描述、无真实评分时用 `Service` 替代 `SoftwareApplication/WebApplication` 且严禁造假分、`robots.txt` 放行 `GPTBot`/`OAI-SearchBot`/`ClaudeBot`/`PerplexityBot`/`Googlebot` 并配 `sitemap.xml` 与 `llms.txt`、首页按需懒加载非首页重组件以达 PageSpeed ≥ 90）。
 <!-- engineering-standards:end -->

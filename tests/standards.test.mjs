@@ -124,6 +124,31 @@ test("Turnstile pre-execution rule encodes relaxed timeouts, hidden-tab guard, p
   assert.match(sharedDoc, /PlatformView/u);
 });
 
+test("SEO-GEO-001 rule enforces root prerender, single H1, zero fabricated ratings, AI crawlers and PageSpeed >= 90", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const seo = data.rules.find((item) => item.id === "SEO-GEO-001");
+  assert.ok(seo);
+  assert.equal(seo.level, "DEFAULT");
+  assert.equal(seo.scope, "universal");
+  assert.equal(seo.status, "active");
+  assert.deepEqual(seo.applicability.anyCapabilities, ["always"]);
+  assert.ok(seo.policyRefs.includes("policies/security.yaml#/seoGeo"));
+  assert.match(seo.text, /<div id="root">/u);
+  assert.match(seo.text, /GPTBot/u);
+  assert.match(seo.text, /PageSpeed >= 90/u);
+  const sec = JSON.parse(await readFile(join(root, "policies/security.yaml"), "utf8"));
+  assert.equal(sec.seoGeo.prerenderInRootNotNoscript, true);
+  assert.equal(sec.seoGeo.singleClearH1PerPage, true);
+  assert.equal(sec.seoGeo.noFabricatedRatings, true);
+  assert.equal(sec.seoGeo.avoidUnratedSoftwareAppSchema, true);
+  assert.equal(sec.seoGeo.allowMainstreamAiCrawlers, true);
+  assert.equal(sec.seoGeo.lazyLoadNonHomeChunks, true);
+  assert.equal(sec.seoGeo.targetPageSpeedScore, 90);
+  const sharedDoc = await readFile(join(root, "rules/seo-geo-web-vitals.md"), "utf8");
+  assert.match(sharedDoc, /noscript/u);
+  assert.match(sharedDoc, /Service/u);
+});
+
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {
   const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
   assert.equal(auth.email.trim, true);

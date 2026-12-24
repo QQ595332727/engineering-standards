@@ -2,6 +2,11 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.7.0 - 2026-12-24
+
+- 新增通用 DEFAULT 规则 `SEO-GEO-001`（`standards/seo-geo.md`、`policies/security.yaml#/seoGeo` 与 `rules/seo-geo-web-vitals.md`），将经多站 SEO/LLM 审查沉淀的最佳实践固化为所有网站与公开页面的默认开发标准：原始 HTML 在 `#root`/主 DOM 内直接预渲染语义内容与唯一 `<h1>`（严禁仅放 `<noscript>`）、标题与元描述长度完整且防覆盖、无真实评分时以 `@type: Service` 替代 `SoftwareApplication/WebApplication` 且严禁捏造假分、`robots.txt` 显式放行 `GPTBot` 等主流 AI/搜索爬虫并配套 `sitemap.xml` 与 `llms.txt`、首页严禁同步打包非首页重型工具包以达成 PageSpeed ≥ 90。
+- 在 `templates/global-AGENTS.md` 中同步登记 `SEO-GEO-001` 规范入口。
+
 ## 0.6.0 - 2026-12-23
 
 - 新增通用 DEFAULT 规则 `AUTH-HUMAN-001`（`standards/authentication.md`、`policies/authentication.yaml#/humanVerification` 与 `rules/turnstile-human-check.md`），沉淀经斑马个人收款通验证的 Cloudflare Turnstile 页面底部预执行与超时回退规范：脚本加载 30s / 配置与校验请求 20s / 整体挑战 45s–60s 超时、`retry: auto`（`retry-interval: 4000`）与交互延展、表单立即可输入 + 底部预执行 + 关键提交按钮验证前禁用通过即解锁、Token 过期即清空锁钮且后台页签零死刷（切回前台过期才 `reset()`）、消费/失败后原地静默重置、公开页 0 加载、服务端 `siteverify` 与防重放零弱化，以及 Android 原生 `PlatformView` 懒挂载模式。
