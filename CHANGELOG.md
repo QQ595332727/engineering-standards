@@ -2,6 +2,10 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.7.1 - 2026-12-24
+
+- 结合四站 Ahrefs Site Audit 实战复盘，增强 `SEO-GEO-001`（`rules/seo-geo-web-vitals.md` 与 `standards/seo-geo.md`）：补充零孤岛页门禁（`sitemap.xml` 全量 URL 必须有静态 HTML 内链可达）、元描述统一规范至 105–150 字符与英文标题 ≤ 60 字符、禁止全站大面积链接 non-canonical 别名及 `www.` 强制 301/308 跳转主域、教程页补齐 `Article` Schema 与机器可读日期、`TechArticle` 不直接挂载 `breadcrumb`、HTML 严禁 `Cache-Control: no-transform`（避免禁用 Cloudflare Brotli/Gzip 压缩）及公开 SSR 全局配置采用 SWR 短缓存防 TTFB 抖动。
+
 ## 0.7.0 - 2026-12-24
 
 - 新增通用 DEFAULT 规则 `SEO-GEO-001`（`standards/seo-geo.md`、`policies/security.yaml#/seoGeo` 与 `rules/seo-geo-web-vitals.md`），将经多站 SEO/LLM 审查沉淀的最佳实践固化为所有网站与公开页面的默认开发标准：原始 HTML 在 `#root`/主 DOM 内直接预渲染语义内容与唯一 `<h1>`（严禁仅放 `<noscript>`）、标题与元描述长度完整且防覆盖、无真实评分时以 `@type: Service` 替代 `SoftwareApplication/WebApplication` 且严禁捏造假分、`robots.txt` 显式放行 `GPTBot` 等主流 AI/搜索爬虫并配套 `sitemap.xml` 与 `llms.txt`、首页严禁同步打包非首页重型工具包以达成 PageSpeed ≥ 90。
