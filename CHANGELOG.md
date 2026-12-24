@@ -2,6 +2,10 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.7.2 - 2026-12-24
+
+- 完善 `PERF-BUDGET-001`（`rules/performance-by-default.md` 第 8 条与 `standards/performance.md`）：固化「用户积分余额与额度快照的分层缓存、跨缓存本地同步与拦截前静默复核」默认标准——常规打开/刷新/切回/空闲保持 5 分钟本地缓存（0 额外请求），任意入口更新余额时 0 请求同步内存与 `sessionStorage` 快照，仅在即将触发「积分不足」拦截前静默向服务端复核 1 次真实余额，兼顾极低服务器开销与充值/后台加分后零误拦截。
+
 ## 0.7.1 - 2026-12-24
 
 - 结合四站 Ahrefs Site Audit 实战复盘，增强 `SEO-GEO-001`（`rules/seo-geo-web-vitals.md` 与 `standards/seo-geo.md`）：补充零孤岛页门禁（`sitemap.xml` 全量 URL 必须有静态 HTML 内链可达）、元描述统一规范至 105–150 字符与英文标题 ≤ 60 字符、禁止全站大面积链接 non-canonical 别名及 `www.` 强制 301/308 跳转主域、教程页补齐 `Article` Schema 与机器可读日期、`TechArticle` 不直接挂载 `breadcrumb`、HTML 严禁 `Cache-Control: no-transform`（避免禁用 Cloudflare Brotli/Gzip 压缩）及公开 SSR 全局配置采用 SWR 短缓存防 TTFB 抖动。
