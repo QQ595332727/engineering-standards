@@ -147,6 +147,77 @@ test("SEO-GEO-001 rule enforces root prerender, single H1, zero fabricated ratin
   const sharedDoc = await readFile(join(root, "rules/seo-geo-web-vitals.md"), "utf8");
   assert.match(sharedDoc, /noscript/u);
   assert.match(sharedDoc, /Service/u);
+  assert.match(sharedDoc, /Mega Footer/u);
+  assert.match(sharedDoc, /llms-full\.txt/u);
+  assert.equal(sec.seoGeo.honestPaidTrialTitle, true);
+  assert.equal(sec.seoGeo.curatedMegaFooterInStaticHtml, true);
+  assert.equal(sec.seoGeo.metaDescriptionMinChars, 105);
+  assert.equal(sec.seoGeo.metaDescriptionMaxChars, 150);
+});
+
+test("ABUSE-QUOTA-001 encodes layered free quota anti-abuse, positive-balance-only exemption, and unknown-state protection", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const rule = data.rules.find((item) => item.id === "ABUSE-QUOTA-001");
+  assert.ok(rule);
+  assert.equal(rule.level, "DEFAULT");
+  assert.equal(rule.scope, "universal");
+  assert.equal(rule.status, "active");
+  assert.ok(rule.policyRefs.includes("policies/rate-limits.yaml#/freeQuotaAbuse"));
+  assert.match(rule.text, /SHA-256/u);
+  assert.match(rule.text, /当前可用付费余额 > 0/u);
+  assert.match(rule.text, /retryAfter/u);
+  const limits = JSON.parse(await readFile(join(root, "policies/rate-limits.yaml"), "utf8"));
+  assert.equal(limits.freeQuotaAbuse.guestSharedNetworkDailyPool, 5);
+  assert.equal(limits.freeQuotaAbuse.loginFreePerFeaturePerMinute, 3);
+  assert.equal(limits.freeQuotaAbuse.shortLivedHumanPassUses, 5);
+  assert.equal(limits.freeQuotaAbuse.exemptOnlyWhenCurrentBalancePositive, true);
+  assert.equal(limits.freeQuotaAbuse.neverSilentFallbackToPaidCredits, true);
+  const sharedDoc = await readFile(join(root, "rules/free-quota-anti-abuse.md"), "utf8");
+  assert.match(sharedDoc, /Bot Fight Mode/u);
+  assert.match(sharedDoc, /Pass Token/u);
+});
+
+test("AUTH-ADMIN-MFA-001 encodes admin-only TOTP 2FA, 20 recovery codes, zero-poll ban revocation, and two-step signup boundary", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const rule = data.rules.find((item) => item.id === "AUTH-ADMIN-MFA-001");
+  assert.ok(rule);
+  assert.equal(rule.level, "DEFAULT");
+  assert.equal(rule.scope, "universal");
+  assert.equal(rule.status, "active");
+  assert.ok(rule.policyRefs.includes("policies/authentication.yaml#/adminMfa"));
+  assert.match(rule.text, /AES-256-GCM/u);
+  assert.match(rule.text, /20 条一次性恢复码/u);
+  assert.match(rule.text, /0 额外前端轮询/u);
+  const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
+  assert.equal(auth.adminMfa.scopeAdminOnlyNotConsumerLogin, true);
+  assert.equal(auth.adminMfa.recoveryCodeCount, 20);
+  assert.equal(auth.adminMfa.recoveryCodeSingleUse, true);
+  assert.equal(auth.adminMfa.twoStepSignupIncompleteNotRegistered, true);
+  assert.equal(auth.session.banCheckZeroFrontendPolling, true);
+  const sharedDoc = await readFile(join(root, "rules/admin-mfa-and-account-lifecycle.md"), "utf8");
+  assert.match(sharedDoc, /HMAC-SHA256/u);
+});
+
+test("UI-CONSISTENCY-001 encodes 14px baseline, adaptive title alignment, viewport-clamped popovers, append upload and continue gate", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const rule = data.rules.find((item) => item.id === "UI-CONSISTENCY-001");
+  assert.ok(rule);
+  assert.equal(rule.level, "DEFAULT");
+  assert.equal(rule.scope, "universal");
+  assert.equal(rule.status, "active");
+  assert.ok(rule.policyRefs.includes("policies/security.yaml#/uiUx"));
+  assert.match(rule.text, /14px/u);
+  assert.match(rule.text, /追加合并/u);
+  assert.match(rule.text, /新标签页/u);
+  const sec = JSON.parse(await readFile(join(root, "policies/security.yaml"), "utf8"));
+  assert.equal(sec.uiUx.defaultBodyFontPx, 14);
+  assert.equal(sec.uiUx.adaptiveTitleSubtitleAlignment, true);
+  assert.equal(sec.uiUx.singleColorPickerWithViewportClamp, true);
+  assert.equal(sec.uiUx.multiUploadAppendNotReplace, true);
+  assert.equal(sec.uiUx.continueHandoffOpensNewTab, true);
+  assert.equal(sec.uiUx.continueRegistryAutomatedCheck, true);
+  const sharedDoc = await readFile(join(root, "rules/ui-interaction-standards.md"), "utf8");
+  assert.match(sharedDoc, /Firefox/u);
 });
 
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {

@@ -22,7 +22,8 @@
   "session": {
     "idleDays": 30,
     "backgroundActivityExtendsIdle": false,
-    "revokeOnPasswordChange": true
+    "revokeOnPasswordChange": true,
+    "banCheckZeroFrontendPolling": true
   },
   "otp": {
     "alphabet": "digits",
@@ -57,5 +58,16 @@
     "pauseRefreshWhenHidden": true,
     "zeroLoadOnPublicPages": true,
     "serverSiteverifyRequired": true
+  },
+  "adminMfa": {
+    "scopeAdminOnlyNotConsumerLogin": true,
+    "algorithm": "totp-rfc6238",
+    "secretEncryption": "aes-256-gcm-aad",
+    "replayProtection": true,
+    "databaseCascadingEnforcement": true,
+    "recoveryCodeCount": 20,
+    "recoveryCodeHash": "hmac-sha256",
+    "recoveryCodeSingleUse": true,
+    "twoStepSignupIncompleteNotRegistered": true
   }
 }

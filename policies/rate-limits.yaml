@@ -30,6 +30,19 @@
     "accountPauseAfter5Seconds": 300,
     "accountPauseAfter10Seconds": 1800
   },
+  "freeQuotaAbuse": {
+    "edgeBotProtectionRecommended": true,
+    "hashIdentifiersWithSha256": true,
+    "ipv6PrefixBits": 64,
+    "guestSharedNetworkDailyPool": 5,
+    "loginFreePerFeaturePerMinute": 3,
+    "shortLivedHumanPassUses": 5,
+    "exemptOnlyWhenCurrentBalancePositive": true,
+    "neverSilentFallbackToPaidCredits": true,
+    "referralCoolDownHoursAfterRealUse": 24,
+    "referralInactiveExpireDays": 7,
+    "adminTopFreeConsumersPeriods": ["day", "week", "month", "total"]
+  },
   "failureMode": "deny-or-degrade-by-risk-with-alert",
   "retryAfterRequired": true
 }

@@ -2,6 +2,18 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.8.0 - 2026-12-25
+
+- **升级融合 `SEO-GEO-001`（`rules/seo-geo-web-vitals.md`、`standards/seo-geo.md`、`policies/security.yaml#/seoGeo`、`standards/rules.json`）**：
+  - 统一 `rules.json` 与 `rules/seo-geo-web-vitals.md` 的元描述长度口径为 `105–150 字符` 并修正章节编号；
+  - 细化「诚实标题与试用额度分离」：有限每日免费试用的付费工具，`<title>` 与 `<h1>` 严禁冠以「免费工具」，仅在元描述与正文如实说明试用额度并配套自动门禁；
+  - 新增「竞品对标驱动的 T1 核心页内容矩阵与单一 JSON 数据源」（驱动前端 Meta、静态预渲染、`llms.txt`/`llms-full.txt` 与自动化巡检，含规格摘要、语义对比表 `<table>`、三步流程与 ≥ 6 条真实 FAQ）；
+  - 新增「语义化多栏页脚（Curated Mega Footer）」规范：左侧 2 句品牌实体定位 + 右侧 3–5 列精选核心导航（约 25–45 个 `200 OK` 可索引规范链接，同步写入静态预渲染 HTML，禁止链向 `noindex`/重定向别名，同页子入口用 `#hash` 防重复抓取）。
+- **新增通用 DEFAULT 规则 `ABUSE-QUOTA-001`（`rules/free-quota-anti-abuse.md`、`standards/rate-limiting.md`、`policies/rate-limits.yaml#/freeQuotaAbuse`）**：沉淀五层免费额度防恶意消耗架构——边缘 Bot 防护、SHA-256 哈希四层风控、游客同网段日共享总池（不反向污染个人计数）、登录用户阶梯动态人机挑战 + 短期次数通行证、**仅当前可用付费余额 > 0 豁免验证（余额归零即恢复，杜绝微额充值买永久免验）**、单功能 60 秒滚动限速配倒计时原地重试且绝不静默转扣余额、上游状态未知不盲返还不跨商重提并带无敏感诊断码，以及拉新延迟冷静复核与后台 Top 消耗监控。
+- **新增通用 DEFAULT 规则 `AUTH-ADMIN-MFA-001`（`rules/admin-mfa-and-account-lifecycle.md`、`standards/authentication.md`、`policies/authentication.yaml#/adminMfa`）**：沉淀管理后台独立 TOTP 2FA（普通前台免打扰、后台与全部管理员 RPC 由数据库权限函数级联强校验、AES-256-GCM+AAD 存密、抗时间步重放、20 条 HMAC-SHA256 一次性恢复码与丢机安全解绑）、零额外前端轮询的账号封禁即时失效方案、两步注册（验证码 → 设密码）真实完成态边界，以及废弃域名全仓清理守则。
+- **新增通用 DEFAULT 规则 `UI-CONSISTENCY-001`（`rules/ui-interaction-standards.md`、`standards/ui-ux.md`、`policies/security.yaml#/uiUx`）**：沉淀跨项目统一 Web UI 与交互基线——`14px` 主体字号、标题说明单行底对齐/换行自动顶对齐、移动端窄屏收起长用户名防横滚、刷新自动定位侧边栏当前分类、全站统一 Toast（频控倒计时原地重试 / 余额拦截附操作按钮）、单一拾色器与跨 Chrome/Edge/Firefox 视口防裁切浮层、多文件追加上传、iframe 锁滚撑高防回车跳动、管理后台左侧固定导航，以及跨工具「继续处理」新标签页透传与新增工具上线必检清单自动化门禁。
+- 同步更新 `standards/INDEX.md`、`templates/global-AGENTS.md` 与契约单测 `tests/standards.test.mjs`。
+
 ## 0.7.2 - 2026-12-24
 
 - 完善 `PERF-BUDGET-001`（`rules/performance-by-default.md` 第 8 条与 `standards/performance.md`）：固化「用户积分余额与额度快照的分层缓存、跨缓存本地同步与拦截前静默复核」默认标准——常规打开/刷新/切回/空闲保持 5 分钟本地缓存（0 额外请求），任意入口更新余额时 0 请求同步内存与 `sessionStorage` 快照，仅在即将触发「积分不足」拦截前静默向服务端复核 1 次真实余额，兼顾极低服务器开销与充值/后台加分后零误拦截。

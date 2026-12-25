@@ -12,6 +12,32 @@
   "deployment": {"evidenceLayers": ["local", "git", "database", "build", "deployment", "client"]},
   "cloudflare": {"publicStaticOutsideBusinessWorker": true, "privateSharedCache": false},
   "performance": {"preCodeBudgetGateRequired": true, "anonymousZeroApiOnPublicPages": true, "preserveUxAndSecurity": true, "leastPrivilegeCronTested": true},
-  "seoGeo": {"prerenderInRootNotNoscript": true, "singleClearH1PerPage": true, "noFabricatedRatings": true, "avoidUnratedSoftwareAppSchema": true, "allowMainstreamAiCrawlers": true, "lazyLoadNonHomeChunks": true, "targetPageSpeedScore": 90},
+  "seoGeo": {
+    "prerenderInRootNotNoscript": true,
+    "singleClearH1PerPage": true,
+    "metaDescriptionMinChars": 105,
+    "metaDescriptionMaxChars": 150,
+    "honestPaidTrialTitle": true,
+    "singleSourceT1Content": true,
+    "curatedMegaFooterInStaticHtml": true,
+    "noNoindexOrRedirectLinksInFooter": true,
+    "noFabricatedRatings": true,
+    "avoidUnratedSoftwareAppSchema": true,
+    "allowMainstreamAiCrawlers": true,
+    "provideLlmsFullTxt": true,
+    "lazyLoadNonHomeChunks": true,
+    "targetPageSpeedScore": 90
+  },
+  "uiUx": {
+    "defaultBodyFontPx": 14,
+    "adaptiveTitleSubtitleAlignment": true,
+    "mobileCompactUserMenuNoOverflow": true,
+    "unifiedToastAndActionableErrors": true,
+    "singleColorPickerWithViewportClamp": true,
+    "multiUploadAppendNotReplace": true,
+    "continueHandoffOpensNewTab": true,
+    "continueRegistryAutomatedCheck": true,
+    "adminLeftSidebarDefault": true
+  },
   "payment": {"perSiteIsolatedApiSecrets": true, "atomicIdempotentCredit": true, "realTimeAccessConsumeFastPath": true, "localQrWithCenteredLogo": true, "zeroRealtimeOnPaymentPage": true, "autoSyncStandardOnChange": true}
 }

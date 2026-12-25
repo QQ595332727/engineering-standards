@@ -5,9 +5,9 @@
 | 领域 | 规则 |
 |---|---|
 | 输入 | INPUT-EMAIL-001、[INPUT-EMAIL-GMAIL-001](gmail-aliases.md) |
-| 认证与验证码 | AUTH-PASSWORD-001、AUTH-SESSION-001、AUTH-OTP-001、AUTH-VERIFY-001、[AUTH-HUMAN-001](authentication.md) |
+| 认证与验证码 | AUTH-PASSWORD-001、[AUTH-SESSION-001](authentication.md)、AUTH-OTP-001、AUTH-VERIFY-001、[AUTH-HUMAN-001](authentication.md)、[AUTH-ADMIN-MFA-001](authentication.md) |
 | 权限 | AUTHZ-SERVER-001 |
-| 限流 | RATE-LIMIT-001 |
+| 限流与防刷 | [RATE-LIMIT-001](rate-limiting.md)、[ABUSE-QUOTA-001](rate-limiting.md) |
 | 安全 | SEC-SECRET-001、SEC-UPLOAD-001 |
 | 数据库 | DB-MIGRATION-001、DB-RLS-001 |
 | API | API-IDEMPOTENCY-001、API-ASYNC-001 |
@@ -16,6 +16,7 @@
 | 测试 | TEST-BOUNDARY-001 |
 | 性能与资源预算 | [PERF-BUDGET-001](performance.md) |
 | SEO / GEO 与首屏速度 | [SEO-GEO-001](seo-geo.md) |
+| Web UI 与交互规范 | [UI-CONSISTENCY-001](ui-ux.md) |
 | 支付与充值 | [PAY-OPCPAY-001](payment.md) |
 | 部署 | DEPLOY-EVIDENCE-001、CF-STATIC-001 |
 
