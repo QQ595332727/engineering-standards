@@ -576,6 +576,28 @@
       "applicability": {"anyCapabilities": ["always"], "absenceMeansNotApplicable": false},
       "severity": "normal",
       "evidenceChecks": [{"kind": "content", "pattern": "ResizeObserver|sonner|toast|handoff", "globs": ["**/*.ts", "**/*.tsx", "**/*.css", "**/*.mjs"]}]
+    },
+    {
+      "id": "INTL-GLOBAL-001",
+      "name": "全局国际化与多语言 SEO / GEO 最高规范",
+      "version": "0.1.0",
+      "status": "active",
+      "scope": "universal",
+      "triggers": ["always"],
+      "level": "MUST",
+      "text": "面向公开用户的多语言站点及其后续全部新功能开发、页面改造与缺陷维护必须全面遵循国际化与 SEO / GEO 双国际化红线：1）每语种拥有独立、规范、全小写的可抓取路径前缀（存量站点默认主语种可留根路径并规范重定向显式前缀变体），严禁按 IP 或 Accept-Language 强制跳转，仅提供可关闭语言推荐条，语言切换器须保留当前路径、查询参数与锚点；2）所有面向用户的界面文案与内容严禁硬编码，须纳入受类型约束的 i18n 字典并在同一提交同步补全全部已上线语种，非默认语种词典按需懒加载以满足 PERF-BUDGET-001；3）全量公开页面必须输出精确 <html lang>、自指 canonical、全量双向 hreflang + x-default、og:locale + og:locale:alternate、本地化 JSON-LD（WebPage/Service/HowTo/FAQPage，严禁假评分）、<div id=\"root\"> 静态预渲染，以及 <sitemapindex> + 分语种带 xhtml:link 的 Sitemap（严禁泄漏私密路由）；4）同步实施多语言 GEO 国际化：为每个非默认语种生成本地化 /<prefix>/llms.txt 与 /<prefix>/llms-full.txt，根 /llms.txt 索引全部语种，HTML <head> 声明本地化 llms.txt 发现链接，robots.txt 跨语种放行主流搜索与 AI 爬虫；5）严禁捏造关键词搜索量或排名，每次构建发布必须通过自动化 i18n/GEO 检查脚本并在上线后做多语种真实浏览器验收。",
+      "rationale": "新功能或维护一旦出现硬编码单语种文案、缺失双向 hreflang 或忽略分语种 GEO（llms.txt/llms-full.txt），会导致海外语言版体验割裂、搜索引擎误判重复内容并错失 AI 搜索引擎多语言引用流量。",
+      "policyRefs": ["policies/security.yaml#/i18nGlobal", "policies/security.yaml#/seoGeo", "policies/security.yaml#/performance"],
+      "exceptions": "纯内部后台或明确单地区内部工具项目须按 MUST 例外流程登记适用边界；对外公开站点新功能与维护不得跳过国际化。",
+      "implementationMappings": ["rules/i18n-global-standards.md", "类型约束多语种词典与按需懒加载", "localizePath 统一路由与无损语言切换器", "多语种静态预渲染 + 双向 hreflang + Sitemap Index", "分语种 llms.txt / llms-full.txt 与 HTML GEO 发现链接", "自动化 check-i18n 构建门禁与多语种浏览器验收"],
+      "acceptance": ["全部受支持语种字典 0 缺失/空值键且同语种 SEO 标题 0 重复", "公开页均具备正确 <html lang>、自指 canonical、全量双向 hreflang + x-default 与本地化 JSON-LD", "sitemap.xml 索引全部语种 Sitemap 且 0 私密路由泄漏", "全部非默认语种均生成本地化 llms.txt 与 llms-full.txt 且根 llms.txt 与 HTML head 正确互链", "真实浏览器多语种抽检语言切换保路径且 0 控制台/网络报错"],
+      "tests": ["tests/standards.test.mjs"],
+      "sources": ["https://developers.google.com/search/docs/specialty/international/localized-versions", "https://llmstxt.org/"],
+      "verifiedAt": "2027-01-02",
+      "changes": [{"version": "0.1.0", "date": "2027-01-02", "summary": "新增最高级别 MUST 规则 INTL-GLOBAL-001，统一规范全站新功能与维护的国际化、多语言 SEO 与多语言 GEO（分语种 llms.txt/llms-full.txt）"}],
+      "applicability": {"anyCapabilities": ["always"], "absenceMeansNotApplicable": false},
+      "severity": "high",
+      "evidenceChecks": [{"kind": "content", "pattern": "hreflang|llms\\.txt|sitemapindex|localizePath", "globs": ["**/*.ts", "**/*.tsx", "**/*.mjs", "**/*.html", "**/*.xml", "robots.txt"]}]
     }
   ]
 }

@@ -2,6 +2,15 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.9.0 - 2027-01-02
+
+- **新增最高级别通用 MUST 规则 `INTL-GLOBAL-001`（`rules/i18n-global-standards.md`、`standards/i18n.md`、`policies/security.yaml#/i18nGlobal`、`standards/rules.json`、`templates/global-AGENTS.md`）**：
+  - 固化全局国际化与 **SEO / GEO 双国际化** 最高红线：今后全部新功能开发与功能维护必须零硬编码文案并同步补全所有已上线语种；
+  - 规定独立可抓取的小写语种 URL 前缀、严禁按 IP/`Accept-Language` 强制跳转、仅允许可关闭推荐条与无损路径语言切换器；
+  - 规定非默认语种词典按需懒加载（对齐 `PERF-BUDGET-001`）、`<html lang>` + 自指 Canonical + 双向 `hreflang`/`x-default` + 本地化 JSON-LD + `<sitemapindex>` 分语种 Sitemap；
+  - 明确**多语言 GEO（LLM 引用可读性）国际化**：为各非默认语种独立生成本地化 `/<prefix>/llms.txt` 与 `/<prefix>/llms-full.txt`，根 `/llms.txt` 建立全语种索引并在 HTML `<head>` 输出 `type="text/plain"` 发现链接、`robots.txt` 跨语种放行主流 AI 爬虫；
+  - 配套自动化 `check-i18n` 构建门禁与上线后多语种真实浏览器抽检，并新增契约单测 `tests/standards.test.mjs`。
+
 ## 0.8.0 - 2026-12-25
 
 - **升级融合 `SEO-GEO-001`（`rules/seo-geo-web-vitals.md`、`standards/seo-geo.md`、`policies/security.yaml#/seoGeo`、`standards/rules.json`）**：

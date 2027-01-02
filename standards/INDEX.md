@@ -16,6 +16,7 @@
 | 测试 | TEST-BOUNDARY-001 |
 | 性能与资源预算 | [PERF-BUDGET-001](performance.md) |
 | SEO / GEO 与首屏速度 | [SEO-GEO-001](seo-geo.md) |
+| 全局国际化与多语言 SEO / GEO | [INTL-GLOBAL-001](i18n.md) |
 | Web UI 与交互规范 | [UI-CONSISTENCY-001](ui-ux.md) |
 | 支付与充值 | [PAY-OPCPAY-001](payment.md) |
 | 部署 | DEPLOY-EVIDENCE-001、CF-STATIC-001 |

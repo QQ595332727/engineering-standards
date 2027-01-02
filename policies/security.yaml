@@ -39,5 +39,19 @@
     "continueRegistryAutomatedCheck": true,
     "adminLeftSidebarDefault": true
   },
-  "payment": {"perSiteIsolatedApiSecrets": true, "atomicIdempotentCredit": true, "realTimeAccessConsumeFastPath": true, "localQrWithCenteredLogo": true, "zeroRealtimeOnPaymentPage": true, "autoSyncStandardOnChange": true}
+  "payment": {"perSiteIsolatedApiSecrets": true, "atomicIdempotentCredit": true, "realTimeAccessConsumeFastPath": true, "localQrWithCenteredLogo": true, "zeroRealtimeOnPaymentPage": true, "autoSyncStandardOnChange": true},
+  "i18nGlobal": {
+    "independentCrawlableLocaleUrls": true,
+    "forbidForcedGeoOrAcceptLanguageRedirect": true,
+    "lazyLoadNonDefaultLocalePacks": true,
+    "zeroHardcodedUiCopyInNewFeatures": true,
+    "selfReferencingCanonicalPerLocale": true,
+    "bidirectionalHreflangWithXDefault": true,
+    "sitemapIndexWithPerLocaleSitemaps": true,
+    "perLocaleLlmsAndLlmsFullGeo": true,
+    "htmlHeadLlmsDiscoveryLink": true,
+    "allowAiCrawlersAcrossAllLocales": true,
+    "automatedI18nAndGeoCheckRequired": true,
+    "noFabricatedSeoMetrics": true
+  }
 }

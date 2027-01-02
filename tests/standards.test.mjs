@@ -220,6 +220,36 @@ test("UI-CONSISTENCY-001 encodes 14px baseline, adaptive title alignment, viewpo
   assert.match(sharedDoc, /Firefox/u);
 });
 
+test("INTL-GLOBAL-001 is universal MUST covering multilingual URLs, zero hardcoded UI copy, technical SEO, and multilingual GEO", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const rule = data.rules.find((item) => item.id === "INTL-GLOBAL-001");
+  assert.ok(rule);
+  assert.equal(rule.level, "MUST");
+  assert.equal(rule.scope, "universal");
+  assert.equal(rule.status, "active");
+  assert.deepEqual(rule.applicability.anyCapabilities, ["always"]);
+  assert.ok(rule.policyRefs.includes("policies/security.yaml#/i18nGlobal"));
+  assert.match(rule.text, /hreflang/u);
+  assert.match(rule.text, /llms\.txt/u);
+  assert.match(rule.text, /llms-full\.txt/u);
+  assert.match(rule.text, /sitemapindex/u);
+  const sec = JSON.parse(await readFile(join(root, "policies/security.yaml"), "utf8"));
+  assert.equal(sec.i18nGlobal.independentCrawlableLocaleUrls, true);
+  assert.equal(sec.i18nGlobal.forbidForcedGeoOrAcceptLanguageRedirect, true);
+  assert.equal(sec.i18nGlobal.lazyLoadNonDefaultLocalePacks, true);
+  assert.equal(sec.i18nGlobal.zeroHardcodedUiCopyInNewFeatures, true);
+  assert.equal(sec.i18nGlobal.selfReferencingCanonicalPerLocale, true);
+  assert.equal(sec.i18nGlobal.bidirectionalHreflangWithXDefault, true);
+  assert.equal(sec.i18nGlobal.sitemapIndexWithPerLocaleSitemaps, true);
+  assert.equal(sec.i18nGlobal.perLocaleLlmsAndLlmsFullGeo, true);
+  assert.equal(sec.i18nGlobal.htmlHeadLlmsDiscoveryLink, true);
+  assert.equal(sec.i18nGlobal.automatedI18nAndGeoCheckRequired, true);
+  assert.equal(sec.i18nGlobal.noFabricatedSeoMetrics, true);
+  const sharedDoc = await readFile(join(root, "rules/i18n-global-standards.md"), "utf8");
+  assert.match(sharedDoc, /llms-full\.txt/u);
+  assert.match(sharedDoc, /x-default/u);
+});
+
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {
   const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
   assert.equal(auth.email.trim, true);

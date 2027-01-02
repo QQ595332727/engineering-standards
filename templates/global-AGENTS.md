@@ -28,4 +28,7 @@
 
 ### 跨项目统一 Web UI 与跨工具流转门禁（UI-CONSISTENCY-001 · DEFAULT）
 Web 工具站、SaaS 与管理后台默认遵循 `~/.agents/rules/ui-interaction-standards.md`（14px 主体字号、标题说明单行底对齐/换行自动顶对齐、移动端窄屏收起长用户名防横滚、统一 Toast 与跨浏览器防裁切拾色器、多文件追加上传、iframe 锁滚撑高与后台左侧固定导航、结果页「继续处理」新标签页透传并配套新工具上线必检流转清单脚本）。
+
+### 全局国际化与多语言 SEO / GEO 最高规范（INTL-GLOBAL-001 · MUST）
+所有面向公开用户的多语言站点及**今后全部新功能开发与功能维护**必须严格遵循 `~/.agents/rules/i18n-global-standards.md`（独立规范小写语种 URL 前缀、严禁按 IP/浏览器语言强制跳转、零硬编码界面文案且同步补全全部已上线语种、非默认语种按需懒加载满足 `PERF-BUDGET-001`、每页精确 `<html lang>` + 自指 Canonical + 全量双向 `hreflang`/`x-default` + 本地化 JSON-LD + `<sitemapindex>` 分语种 Sitemap、**GEO 同步国际化**：为各语种生成本地化 `/<prefix>/llms.txt` 与 `/<prefix>/llms-full.txt` 并在根 `llms.txt` 与 HTML `<head>` 互链、发布前必过自动化 `check-i18n` 门禁且上线后真实浏览器多语种验收）。
 <!-- engineering-standards:end -->
