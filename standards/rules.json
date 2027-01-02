@@ -421,6 +421,28 @@
       "evidenceChecks": [{"kind": "content", "pattern": "assets|run_worker_first|html_handling|cache-control", "globs": ["wrangler.toml", "wrangler.json", "wrangler.jsonc", "**/*.ts", "**/*.js"]}]
     },
     {
+      "id": "CF-WORKER-001",
+      "name": "Cloudflare Worker 生产环境强制关闭 workers_dev 与 preview_urls 防 WAF 绕过",
+      "version": "0.1.0",
+      "status": "active",
+      "scope": "profile",
+      "triggers": ["cloudflare-workers"],
+      "level": "MUST",
+      "text": "所有已绑定自定义域名的生产 Cloudflare Worker、队列消费者、Cron Worker 与重定向 Worker，必须在 Wrangler 配置文件中显式声明 workers_dev: false 与 preview_urls: false（不可仅在控制台手工关闭，否则下次 wrangler deploy 会自动恢复公开），严禁前端代码保留 *.workers.dev 兜底请求入口，临时测试 Worker 用完后须立即删除或关闭公开路由。",
+      "rationale": "默认开启的 *.workers.dev、Preview URL 与 Version URL 可直接绕过自定义域名上的 Cloudflare WAF、Bot 防护与区域访问策略，形成隐蔽后门入口。",
+      "policyRefs": ["policies/security.yaml#/cloudflare"],
+      "exceptions": "尚未绑定正式域名的受控内测或演示 Worker 可在项目例外记录中声明到期日与访问保护（如 Cloudflare Access）。",
+      "implementationMappings": ["wrangler.jsonc / wrangler.toml 显式配置 workers_dev: false 与 preview_urls: false", "前端仅调用自定义域名 API", "部署后实测 workers.dev 不可访问"],
+      "acceptance": ["所有生产 Wrangler 配置均显式包含 workers_dev: false 与 preview_urls: false", "前端与公开源码无 *.workers.dev 兜底调用", "部署后实测 *.workers.dev 返回关闭/不可达且正式自定义域名正常"],
+      "tests": ["tests/standards.test.mjs"],
+      "sources": ["https://developers.cloudflare.com/workers/configuration/routing/workers-dev/"],
+      "verifiedAt": "2027-01-02",
+      "changes": [{"version": "0.1.0", "date": "2027-01-02", "summary": "新增 MUST 规则 CF-WORKER-001，防止 workers.dev / preview_urls 绕过自定义域名 WAF"}],
+      "applicability": {"anyCapabilities": ["cloudflare-workers"], "absenceMeansNotApplicable": true},
+      "severity": "high",
+      "evidenceChecks": [{"kind": "content", "pattern": "workers_dev.*false|preview_urls.*false", "globs": ["wrangler.toml", "wrangler.json", "wrangler.jsonc", "**/wrangler*.jsonc", "**/wrangler*.toml"]}]
+    },
+    {
       "id": "PERF-BUDGET-001",
       "name": "高性能默认架构与开发前资源预算门禁",
       "version": "0.1.0",

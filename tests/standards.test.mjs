@@ -250,6 +250,22 @@ test("INTL-GLOBAL-001 is universal MUST covering multilingual URLs, zero hardcod
   assert.match(sharedDoc, /x-default/u);
 });
 
+test("CF-WORKER-001 is MUST requiring explicit workers_dev: false and preview_urls: false to prevent WAF bypass", async () => {
+  const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
+  const rule = data.rules.find((item) => item.id === "CF-WORKER-001");
+  assert.ok(rule);
+  assert.equal(rule.level, "MUST");
+  assert.equal(rule.scope, "profile");
+  assert.equal(rule.status, "active");
+  assert.ok(rule.policyRefs.includes("policies/security.yaml#/cloudflare"));
+  assert.match(rule.text, /workers_dev: false/u);
+  assert.match(rule.text, /preview_urls: false/u);
+  const sec = JSON.parse(await readFile(join(root, "policies/security.yaml"), "utf8"));
+  assert.equal(sec.cloudflare.disableWorkersDevInProduction, true);
+  assert.equal(sec.cloudflare.disablePreviewUrlsInProduction, true);
+  assert.equal(sec.cloudflare.noWorkersDevFallbackInFrontend, true);
+});
+
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {
   const auth = JSON.parse(await readFile(join(root, "policies/authentication.yaml"), "utf8"));
   assert.equal(auth.email.trim, true);

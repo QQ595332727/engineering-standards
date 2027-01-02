@@ -2,6 +2,12 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.10.0 - 2027-01-02
+
+- **新增 MUST 规则 `CF-WORKER-001`（`standards/rules.json`、`policies/security.yaml#/cloudflare`、`standards/INDEX.md`、`templates/global-AGENTS.md`、`tests/standards.test.mjs`）**：
+  - 强制所有生产 Cloudflare Worker（API、队列消费者、Cron、重定向 Worker）在 Wrangler 配置文件中显式声明 `"workers_dev": false` 与 `"preview_urls": false`，防止通过 `*.workers.dev`、Preview URL 或 Version URL 绕过自定义域名 WAF；
+  - 明确前端严禁保留 `*.workers.dev` 兜底地址，临时测试 Worker 用完即删。
+
 ## 0.9.0 - 2027-01-02
 
 - **新增最高级别通用 MUST 规则 `INTL-GLOBAL-001`（`rules/i18n-global-standards.md`、`standards/i18n.md`、`policies/security.yaml#/i18nGlobal`、`standards/rules.json`、`templates/global-AGENTS.md`）**：
