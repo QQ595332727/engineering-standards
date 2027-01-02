@@ -32,6 +32,6 @@ Web 工具站、SaaS 与管理后台默认遵循 `~/.agents/rules/ui-interaction
 ### 全局国际化与多语言 SEO / GEO 最高规范（INTL-GLOBAL-001 · MUST）
 所有面向公开用户的多语言站点及**今后全部新功能开发与功能维护**必须严格遵循 `~/.agents/rules/i18n-global-standards.md`（独立规范小写语种 URL 前缀、严禁按 IP/浏览器语言强制跳转、零硬编码界面文案且同步补全全部已上线语种、非默认语种按需懒加载满足 `PERF-BUDGET-001`、每页精确 `<html lang>` + 自指 Canonical + 全量双向 `hreflang`/`x-default` + 本地化 JSON-LD + `<sitemapindex>` 分语种 Sitemap、**GEO 同步国际化**：为各语种生成本地化 `/<prefix>/llms.txt` 与 `/<prefix>/llms-full.txt` 并在根 `llms.txt` 与 HTML `<head>` 互链、发布前必过自动化 `check-i18n` 门禁且上线后真实浏览器多语种验收）。
 
-### Cloudflare Worker 防 WAF 绕过硬红线（CF-WORKER-001 · MUST）
-所有生产 Cloudflare Worker（含 API、队列消费者、Cron 与重定向 Worker）必须在 `wrangler.jsonc`/`wrangler.toml` 中显式写明 `"workers_dev": false` 与 `"preview_urls": false`（不可仅在后台手动关闭，否则下次部署会自动复活），前端严禁保留 `*.workers.dev` 兜底地址，临时测试 Worker 用完即删。
+### Cloudflare 边缘防护、防 WAF 绕过与防刷账单硬红线（CF-WORKER-001 · MUST）
+所有 Cloudflare Worker/Pages 与按量计费站点必须遵循 `~/.agents/rules/cloudflare-edge-defense.md`：Wrangler 配置显式写明 `"workers_dev": false` 与 `"preview_urls": false`（防重新部署复活）、前端与 Turnstile/CORS 白名单零 `*.workers.dev`/`*.pages.dev` 残留、临时测试 Worker 用完即删、WAF 匹配 UA/路径一律 `lower(...)` 并边缘拦截 `/.env`/`/wp-login.php` 等蜜罐、放行主流搜索与 AI 搜索引用爬虫（`OAI-SearchBot`/`Claude-SearchBot`/`PerplexityBot` 及中文站 `Baiduspider`）并拦截零转化垃圾爬虫（拦 `headlesschrome` 必加 `and not cf.client.bot`）、静态站禁挂全局 410 `_middleware`、Cache Rules 精准忽略无意义 Query String（排除 `/api/*` 与 `?ref=`/`?tab=`）、上游付费 API 坚持预付费硬封顶与服务端熔断。
 <!-- engineering-standards:end -->

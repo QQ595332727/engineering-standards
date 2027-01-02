@@ -250,7 +250,7 @@ test("INTL-GLOBAL-001 is universal MUST covering multilingual URLs, zero hardcod
   assert.match(sharedDoc, /x-default/u);
 });
 
-test("CF-WORKER-001 is MUST requiring explicit workers_dev: false and preview_urls: false to prevent WAF bypass", async () => {
+test("CF-WORKER-001 is MUST covering workers_dev/preview_urls, hostname allowlist, WAF lower/honeypot, cache query rules, and prepaid caps", async () => {
   const data = JSON.parse(await readFile(join(root, "standards/rules.json"), "utf8"));
   const rule = data.rules.find((item) => item.id === "CF-WORKER-001");
   assert.ok(rule);
@@ -260,10 +260,21 @@ test("CF-WORKER-001 is MUST requiring explicit workers_dev: false and preview_ur
   assert.ok(rule.policyRefs.includes("policies/security.yaml#/cloudflare"));
   assert.match(rule.text, /workers_dev: false/u);
   assert.match(rule.text, /preview_urls: false/u);
+  assert.match(rule.text, /lower\(/u);
+  assert.match(rule.text, /_middleware/u);
   const sec = JSON.parse(await readFile(join(root, "policies/security.yaml"), "utf8"));
   assert.equal(sec.cloudflare.disableWorkersDevInProduction, true);
   assert.equal(sec.cloudflare.disablePreviewUrlsInProduction, true);
   assert.equal(sec.cloudflare.noWorkersDevFallbackInFrontend, true);
+  assert.equal(sec.cloudflare.strictProductionHostnameAllowlist, true);
+  assert.equal(sec.cloudflare.wafLowercaseMatchingRequired, true);
+  assert.equal(sec.cloudflare.wafHoneypotBlockRequired, true);
+  assert.equal(sec.cloudflare.noGlobal410PagesMiddleware, true);
+  assert.equal(sec.cloudflare.cacheRuleIgnoreNoiseQueryExcludingBusinessRoutes, true);
+  assert.equal(sec.cloudflare.prepaidHardCapNoUnboundedAutopay, true);
+  const sharedDoc = await readFile(join(root, "rules/cloudflare-edge-defense.md"), "utf8");
+  assert.match(sharedDoc, /OAI-SearchBot/u);
+  assert.match(sharedDoc, /cf\.client\.bot/u);
 });
 
 test("extracting Gmail formatting keeps the existing policy unchanged", async () => {

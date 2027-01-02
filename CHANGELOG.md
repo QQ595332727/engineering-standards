@@ -2,6 +2,14 @@
 
 本项目遵循语义化版本。规范含义或默认行为的破坏性变化升级主版本；兼容的新规则、Skill 或工具升级次版本；不改变规范含义的修正升级补丁版本。
 
+## 0.11.0 - 2027-01-02
+
+- **升级强化 `CF-WORKER-001` 并新增共享细则 `rules/cloudflare-edge-defense.md`（同步更新 `policies/security.yaml#/cloudflare`、`standards/rules.json`、`templates/global-AGENTS.md`、`tests/standards.test.mjs`）**：
+  - 补全服务端 Turnstile `hostname` 与 CORS `Origin` 仅放行正式自定义生产域名（清理 `*.pages.dev`/`*.workers.dev` 与跨站遗留域名）；
+  - 明确 Cloudflare WAF 匹配 UA/路径强制使用 `lower(...)` 防大小写穿透，以及非 WordPress/PHP 站点边缘 Block 蜜罐路径；
+  - 明确区分 AI 搜索引用爬虫（放行 `OAI-SearchBot`/`Claude-SearchBot`/`PerplexityBot` 及中文站 `Baiduspider`）与高耗零转化爬虫，拦截 `headlesschrome` 必须附带 `and not cf.client.bot`，静态站禁挂全局 410 `_middleware`；
+  - 明确 Cache Rules 精准忽略无意义 Query String（必须排除 `/api/*`、`?ref=`、`?tab=` 等业务参数路由）及上游付费 API 预付费硬封顶与熔断防线。
+
 ## 0.10.0 - 2027-01-02
 
 - **新增 MUST 规则 `CF-WORKER-001`（`standards/rules.json`、`policies/security.yaml#/cloudflare`、`standards/INDEX.md`、`templates/global-AGENTS.md`、`tests/standards.test.mjs`）**：

@@ -15,7 +15,13 @@
     "privateSharedCache": false,
     "disableWorkersDevInProduction": true,
     "disablePreviewUrlsInProduction": true,
-    "noWorkersDevFallbackInFrontend": true
+    "noWorkersDevFallbackInFrontend": true,
+    "strictProductionHostnameAllowlist": true,
+    "wafLowercaseMatchingRequired": true,
+    "wafHoneypotBlockRequired": true,
+    "noGlobal410PagesMiddleware": true,
+    "cacheRuleIgnoreNoiseQueryExcludingBusinessRoutes": true,
+    "prepaidHardCapNoUnboundedAutopay": true
   },
   "performance": {"preCodeBudgetGateRequired": true, "anonymousZeroApiOnPublicPages": true, "preserveUxAndSecurity": true, "leastPrivilegeCronTested": true},
   "seoGeo": {
